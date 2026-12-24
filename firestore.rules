@@ -1,5 +1,5 @@
 // ─────────────────────────────────────────────────────────────────────────────
-// firestore.rules — Reglas de la base del sitio de Camila (cami-ab0dc). v2.
+// firestore.rules — Reglas de la base del sitio de Camila (cami-ab0dc). v3.
 //
 // ESTO ES LA PLANTILLA, NO LO PUBLICADO. La autoridad es lo que está en la
 // consola de Firebase → Firestore → Reglas. Los UID van como MARCADORES
@@ -20,6 +20,9 @@
 //     DA PERMISO: hace falta la ficha activa. Mauro entra por su UID mientras no
 //     tenga ficha; con ficha, manda la ficha. Nadie se da permiso a sí mismo;
 //     apagarse a uno mismo sí se puede (el panel no deja si es el último).
+//     Claude (v3; Mauro, 24-dic: «haz todo eso tú») ve los pedidos y puede dar el
+//     permiso a quien YA lo pidió y con ese mismo mail. No apaga, no cambia ni
+//     borra a nadie, y no se lo puede dar a sí mismo.
 //   · mensajes, mensajesFotos, lecturas (v2): la conversación entre quienes
 //     administran y el agente («Claude», que la lee y a veces contesta). Nunca
 //     pública; nadie edita un mensaje, y cada uno borra sólo los suyos.
@@ -28,13 +31,13 @@
 //     node herramientas/sonda-reglas.mjs sellar <ruta>/firestore.rules vN
 //   · Todo lo demás: cerrado (sin comodín).
 //   · El agente carga y corrige obras a pedido y pone los sellos de tiempo.
-//     NUNCA lee consultas ni maneja personas.
+//     NUNCA lee consultas.
 // ─────────────────────────────────────────────────────────────────────────────
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     // ── SONDA (datos: reglas-sonda.js): dice desde afuera qué versión está publicada y si el agente entra. No hay documentos ni datos.
-    match /_reglas/{v} { allow get: if v == "v2-4ce73602" || (v == "agente" && request.auth != null && request.auth.uid == "UID-DEL-AGENTE"); }
+    match /_reglas/{v} { allow get: if v == "v3-ea365add" || (v == "agente" && request.auth != null && request.auth.uid == "UID-DEL-AGENTE"); }
 
     function conSesion() { return request.auth != null; }
     function esMauro()   { return conSesion() && request.auth.uid == "TU-UID-ACA"; }
@@ -156,6 +159,9 @@ service cloud.firestore {
       allow read: if administra();
       // la propia: la crea sólo Mauro (la primera vez); después cada uno puede apagar la suya, nunca prenderla
       allow create: if administra() && fichaBien(request.resource.data) && (request.auth.uid != uid || esMauro());
+      allow create: if esAgente() && request.auth.uid != uid && fichaBien(request.resource.data) && request.resource.data.activo == true
+        && exists(/databases/$(database)/documents/solicitudes/$(uid))
+        && get(/databases/$(database)/documents/solicitudes/$(uid)).data.mail == request.resource.data.email;
       allow update: if administra() && fichaBien(request.resource.data) && (request.auth.uid != uid
         || (request.resource.data.activo == false && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["activo"])));
     }
@@ -163,6 +169,8 @@ service cloud.firestore {
     match /solicitudes/{uid} {
       allow get: if conSesion() && request.auth.uid == uid;
       allow read, delete: if administra();
+      allow read: if esAgente();
+      allow delete: if esAgente() && existsAfter(/databases/$(database)/documents/usuarios/$(uid));
       allow create: if conSesion() && request.auth.uid == uid
         && request.resource.data.keys().hasOnly(["nombre", "mail", "creadoEn"])
         && texto(request.resource.data.nombre, 60)
