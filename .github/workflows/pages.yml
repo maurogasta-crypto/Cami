@@ -1,0 +1,72 @@
+# Arma el sitio plano y lo publica en GitHub Pages.
+#
+# Corre al subir un cambio y CADA HORA, para que lo que Camila publica desde el
+# panel llegue a las páginas que leen los buscadores (gerar.mjs). No usa ningún
+# secreto: lee la base como un visitante. Requiere Settings → Pages → Source:
+# GitHub Actions; mientras Pages esté apagado se saltea en vez de fallar.
+# OJO: GitHub apaga las corridas programadas tras 60 días sin cambios en el
+# repositorio; se prenden de nuevo desde la pestaña Actions.
+
+name: Publicar el sitio
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  mirar:
+    runs-on: ubuntu-latest
+    outputs:
+      prendido: ${{ steps.v.outputs.prendido }}
+    steps:
+      - id: v
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: if gh api "repos/$GITHUB_REPOSITORY/pages" >/dev/null 2>&1; then echo "prendido=si" >> "$GITHUB_OUTPUT"; else echo "Pages está apagado."; fi
+  publicar:
+    needs: mirar
+    if: needs.mirar.outputs.prendido == 'si'
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - id: paginas
+        uses: actions/configure-pages@v5
+      # Las fotos ya bajadas: no cambian nunca, y bajarlas de nuevo gasta cupo.
+      - uses: actions/cache/restore@v4
+        with:
+          path: _fotos
+          key: fotos-${{ github.run_id }}
+          restore-keys: fotos-
+      - id: armar
+        run: node gerar.mjs _site "$BASE"
+        env:
+          FOTOS_GUARDADAS: _fotos
+          BASE: ${{ steps.paginas.outputs.base_url }}/
+      - if: steps.armar.outputs.nuevas != '0'
+        uses: actions/cache/save@v4
+        with:
+          path: _fotos
+          key: fotos-${{ github.run_id }}
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - id: deployment
+        uses: actions/deploy-pages@v4

@@ -1,0 +1,67 @@
+/* sitio.css — El sitio público. Sello: estilo-2 (24-dic-2026)
+   La idea sale de su obra: cada estampa cuelga sobre SU PROPIA TINTA, y el sitio
+   entero son esas tintas puestas una al lado de la otra. Los bordes llevan
+   marcas de gubia. La estampa va siempre entera, con su margen y su firma. */
+@font-face { font-family: Grenze; font-weight: 700; font-display: swap; src: url(letras/grenze-latin-700-normal.woff2) format("woff2"); }
+@font-face { font-family: "Alegreya Sans"; font-weight: 400; font-display: swap; src: url(letras/alegreya-sans-latin-400-normal.woff2) format("woff2"); }
+@font-face { font-family: "Alegreya Sans"; font-weight: 700; font-display: swap; src: url(letras/alegreya-sans-latin-700-normal.woff2) format("woff2"); }
+:root { --papel: #f3f2ee; --negro: #131211; --tinta: #131211; --letra: #f3f2ee; --linea: #cfcdc6; --gris: #5c5a55; --lado: clamp(20px, 5vw, 76px); }
+* { box-sizing: border-box; } [hidden] { display: none !important; }
+html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--papel); color: var(--negro); font: 400 1.15rem/1.55 "Alegreya Sans", "Gill Sans", system-ui, sans-serif; overflow-wrap: break-word; }
+h1, h2, h3, .nombre { font-family: Grenze, Georgia, serif; font-weight: 700; line-height: .95; margin: 0; text-wrap: balance; }
+img { display: block; max-width: 100%; height: auto; } a { color: inherit; text-underline-offset: .18em; }
+button, input, textarea { font: inherit; color: inherit; } :focus-visible { outline: 3px solid currentColor; outline-offset: 4px; }
+.saltar { position: absolute; left: -9999px; } .saltar:focus { left: 12px; top: 12px; background: var(--papel); color: var(--negro); padding: 10px; z-index: 9; }
+.hoja { padding: 0 var(--lado); margin: 0; } .parrafo { white-space: pre-line; max-width: 62ch; margin: 0 0 24px; }
+
+.taco { background: var(--tinta); color: var(--letra); position: relative; }
+.gubia { position: absolute; left: 0; bottom: -1px; width: 100%; height: 64px; pointer-events: none; } .gubia path { fill: var(--papel); }
+
+/* La entrada: el nombre y la primera estampa, sobre su tinta */
+.cabeza nav { display: flex; flex-wrap: wrap; gap: 0 22px; } .cabeza nav a { text-decoration: none; padding: 9px 0; border-bottom: 2px solid transparent; } .cabeza nav a:hover { border-color: currentColor; }
+.nombre a { text-decoration: none; } .oficio { margin: 0; }
+.primera { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px 5vw; padding: 34px var(--lado) 104px; min-height: 100vh; min-height: 100svh; align-items: center; }
+.primera .cabeza { align-self: stretch; display: flex; flex-direction: column; } .primera .nombre { font-size: clamp(3.6rem, 9.4vw, 9.5rem); line-height: .8; letter-spacing: -.02em; margin-left: -.03em; overflow-wrap: normal; }
+.primera .oficio { font-size: clamp(1.3rem, 2.4vw, 2rem); margin-top: 20px; } .primera nav { margin-top: auto; padding-top: 32px; }
+.primera .estampa { width: min(100%, calc(78vh * var(--r))); justify-self: center; } .primera.sola { min-height: 60vh; grid-template-columns: 1fr; }
+.estampa { text-decoration: none; display: block; } .estampa img { width: 100%; }
+.leyenda { display: flex; justify-content: space-between; align-items: baseline; gap: 4px 16px; flex-wrap: wrap; padding-top: 12px; } .leyenda b { font: 700 1.6rem/1 Grenze, Georgia, serif; } .estampa:hover .leyenda b { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: .14em; }
+.frase { font: 700 clamp(1.9rem, 4.6vw, 3.6rem)/1.08 Grenze, Georgia, serif; padding-top: 64px; padding-bottom: 64px; max-width: 24em; text-wrap: balance; }
+
+/* El mural: tintas pegadas una a la otra; en cada fila, todas de igual alto */
+.mural { display: flex; flex-wrap: wrap; } .primera + main > .mural:first-child { padding-top: 16px; }
+.mural .estampa { flex: calc(var(--r) * 100) 1 calc(var(--r) * 340px + 72px); padding: 36px 36px 26px; display: flex; flex-direction: column; justify-content: space-between; align-items: center; }
+.mural .estampa img, .mural .leyenda { width: min(100%, calc(82vh * var(--r))); }
+
+.sobre, #novidades { padding-top: 88px; padding-bottom: 72px; } h2 { font-size: clamp(2.6rem, 7vw, 5rem); margin-bottom: 30px; }
+.dos { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); gap: 28px 60px; align-items: start; } .dos.solo { grid-template-columns: minmax(0, 1fr); } .dos .parrafo { font-size: 1.35rem; }
+.nota { border-top: 3px solid var(--negro); padding: 18px 0 40px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2.4fr); gap: 8px 40px; } .nota h3 { font-size: 2.1rem; margin-bottom: 12px; } .nota time { color: var(--gris); }
+.fotos { display: flex; flex-wrap: wrap; gap: 14px; } .fotos button { border: 0; padding: 0; background: none; cursor: zoom-in; flex: calc(var(--r) * 100) 1 calc(var(--r) * 220px); max-width: calc(var(--r) * 420px); } .fotos img { width: 100%; }
+summary { cursor: pointer; padding: 10px 0; font-weight: 700; }
+
+/* La página de una obra */
+.chica .cabeza { padding: 16px var(--lado) 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 22px; } .chica .nombre { font-size: 2.3rem; } .chica nav { margin-left: auto; }
+.colgada { padding: 26px var(--lado) 96px; display: flex; justify-content: center; } .colgada button { border: 0; padding: 0; background: none; cursor: zoom-in; width: min(100%, calc(88vh * var(--r)), 1100px); } .colgada img { width: 100%; }
+.datos { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(260px, 1fr); gap: 20px 64px; padding-top: 40px; } .datos h1 { font-size: clamp(2.8rem, 8vw, 6rem); margin-bottom: 24px; } .datos .fotos { grid-column: 1 / -1; padding-top: 24px; }
+dl { margin: 6px 0 14px; border-top: 3px solid var(--negro); } dl div { display: flex; justify-content: space-between; gap: 20px; padding: 9px 0; border-bottom: 1px solid var(--linea); } dt { color: var(--gris); } dd { margin: 0; text-align: right; }
+.registro { color: var(--gris); font-size: 1rem; } .registro p { margin: 0 0 8px; } .huella { font-family: ui-monospace, monospace; font-size: .8rem; overflow-wrap: anywhere; }
+.boton { display: inline-block; background: var(--negro); color: var(--papel); border: 2px solid var(--negro); padding: 12px 22px; text-decoration: none; font-weight: 700; cursor: pointer; } .boton:hover, .boton.linea { background: transparent; color: var(--negro); } .boton.linea:hover { background: var(--negro); color: var(--papel); } .boton:disabled { opacity: .5; } .botones { display: flex; flex-wrap: wrap; gap: 12px; }
+.vecinas { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 24px; padding-top: 48px; padding-bottom: 56px; }
+
+.contato { --tinta: var(--negro); padding-top: 100px; } .contato .gubia { bottom: auto; top: -1px; transform: scaleY(-1); } .contato .dentro { padding: 0 var(--lado) 64px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 34px 64px; }
+.contato ul { list-style: none; margin: 0; padding: 0; font-size: 1.35rem; } .contato li { padding: 6px 0; } .contato h3 { font-size: 2.2rem; } .contato .boton { background: var(--papel); color: var(--negro); border-color: var(--papel); } .contato .boton:hover { background: transparent; color: var(--papel); }
+form label { display: block; margin: 0 0 16px; } form input, form textarea { display: block; width: 100%; margin-top: 4px; padding: 12px; background: transparent; border: 1px solid #8d8a83; border-radius: 0; } form textarea { min-height: 130px; resize: vertical; } .trampa { position: absolute; left: -9999px; } #porObra { margin: 0 0 14px; } #porObra button { background: none; border: 0; text-decoration: underline; padding: 6px; cursor: pointer; } #cDicho { font-weight: 700; margin: 12px 0 0; } .chico { font-size: 1rem; color: #b9b6ae; }
+.pie { --tinta: var(--negro); --letra: #b9b6ae; padding: 16px var(--lado) 24px; display: flex; justify-content: space-between; gap: 20px; font-size: 1rem; }
+.aviso { padding-top: 18vh; min-height: 70vh; max-width: 44em; } .aviso h1 { font-size: clamp(2.4rem, 7vw, 4.4rem); margin-bottom: 18px; }
+
+dialog.visor { border: 0; padding: 0; width: 100vw; height: 100vh; height: 100dvh; max-width: none; max-height: none; background: var(--negro); color: var(--papel); } .visor img { width: 100%; height: 100%; object-fit: contain; }
+.visor button { position: absolute; background: var(--negro); color: var(--papel); border: 1px solid #8d8a83; width: 50px; height: 50px; font-size: 1.5rem; line-height: 1; cursor: pointer; } .visor .cerrar { top: 12px; right: 12px; } .visor .ant { left: 12px; bottom: 12px; } .visor .sig { right: 12px; bottom: 12px; }
+
+@media (max-width: 800px) {
+  .primera { grid-template-columns: minmax(0, 1fr); padding-top: 20px; min-height: 0; } .primera .nombre { font-size: clamp(3.2rem, 17vw, 7rem); } .primera .oficio { margin-top: 10px; } .primera nav { padding-top: 8px; } .primera .estampa { width: 100%; }
+  .chica nav { margin-left: 0; width: 100%; } .dos, .nota, .datos, .contato .dentro { grid-template-columns: minmax(0, 1fr); }
+  .mural .estampa { padding: 26px 26px 20px; } .sobre, #novidades { padding-top: 64px; padding-bottom: 40px; }
+}
+@media (max-width: 640px) { .mural .estampa { flex: 1 1 100%; } }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }

@@ -1,6 +1,6 @@
 /* ═══════════════════════════════════════════════════════════
    firebase-init.js — EL ÚNICO CONTACTO CON EL SDK DE FIREBASE.
-   Sello: init-1 (24-dic-2026)
+   Sello: init-2 (24-dic-2026)
 
    Ninguna otra página importa nada de gstatic.com. Si cambia la versión del
    SDK o el proyecto, se toca acá. Es la regla de los otros sitios
@@ -17,7 +17,7 @@
    así que nada que use Firebase puede correr antes de esa espera.
    ═══════════════════════════════════════════════════════════ */
 
-export const VERSION = "init-1";
+export const VERSION = "init-2";
 const SDK = "https://www.gstatic.com/firebasejs/12.16.0/";
 
 export const firebaseConfig = {
@@ -30,8 +30,8 @@ export const firebaseConfig = {
 };
 
 export let app, auth, db;
-export let onAuthStateChanged, signInWithEmailAndPassword, signOut, sendPasswordResetEmail;
-export let doc, getDoc, setDoc, updateDoc, onSnapshot, deleteField;
+export let onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, sendPasswordResetEmail;
+export let doc, collection, query, orderBy, limit, getDoc, setDoc, updateDoc, deleteDoc, writeBatch, onSnapshot, serverTimestamp, Bytes;
 export let cargado = null;
 
 let _promesa = null;
@@ -53,9 +53,9 @@ export function cargarFirebase() {
     }
     app = mA.getApps().length ? mA.getApp() : mA.initializeApp(firebaseConfig);
     auth = mU.getAuth(app);
-    ({ onAuthStateChanged, signInWithEmailAndPassword, signOut, sendPasswordResetEmail } = mU);
+    ({ onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, sendPasswordResetEmail } = mU);
     db = mF.getFirestore(app);
-    ({ doc, getDoc, setDoc, updateDoc, onSnapshot, deleteField } = mF);
+    ({ doc, collection, query, orderBy, limit, getDoc, setDoc, updateDoc, deleteDoc, writeBatch, onSnapshot, serverTimestamp, Bytes } = mF);
     cargado = true;
   })();
   return _promesa;
