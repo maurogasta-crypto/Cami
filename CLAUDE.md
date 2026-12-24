@@ -4,7 +4,7 @@
 
 ## Qué es
 
-**Se llama Kamilly** (24-dic-2026, dato suyo). Mauro le dice Camila, y así quedó en este archivo, en los comentarios y en la app; en lo que ve ella o el público va **Kamilly**, o el nombre que cargue en «Meus dados».
+**Se llama Kamilly** (24-dic-2026, dato suyo). Mauro le dice Camila, y así quedó en este archivo y en los comentarios; en lo que ve ella o el público va **Kamilly**, o el nombre que cargue en «Meus dados».
 
 Sitio web de Camila, amiga de Mauro, para mostrar sus trabajos de **xilograbura**, tener contacto con clientes y hacer todas las publicaciones ella misma (pedido del 24-dic-2026). Dos partes:
 

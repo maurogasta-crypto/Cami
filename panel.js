@@ -1,5 +1,5 @@
 // ─────────────────────────────────────────────────────────────────────────────
-// panel.js — El panel de Camila. Sello: panel-3 (24-dic-2026)
+// panel.js — El panel de Camila. Sello: panel-4 (24-dic-2026)
 //
 // Cinco partes (Obras, Novidades, Consultas, Conversa, Meus dados), en PORTUGUÉS, y un formulario que se
 // abre encima. Quién puede qué lo deciden las reglas de Firestore: acá sólo se
@@ -11,7 +11,7 @@ import * as F from "./firebase-init.js";
 import * as M from "./mensajes.js";
 import { explicar, esc, cuadroDeFotos, miniatura, DATOS, VERSION as V_NUCLEO } from "./nucleo.js";
 
-export const VERSION = "panel-3";
+export const VERSION = "panel-4";
 const $ = (id) => document.getElementById(id);
 const P = $("pantalla");
 let usuario = null, yo = null, charla = null, parte = "obras", cortes = [], abierta = "", tocadoSitio = false, armada = false;
@@ -318,7 +318,7 @@ function verSitio() {
 }
 
 /* ── Mi cuenta, las personas y la app ── */
-const APK = "maurogasta-crypto/cami-apk", BAJAR = `https://github.com/${APK}/releases/download/ultimo/Camila.apk`;
+const APK = "maurogasta-crypto/cami-apk", BAJAR = `https://github.com/${APK}/releases/download/ultimo/Kamilly.apk`;
 $("bCuenta").onclick = () => {
   const capa = abrirCapa("Minha conta");
   const dibujar = () => {
@@ -355,7 +355,7 @@ async function laApp(caja) {
     caja.innerHTML = `<h2 style="margin-top:28px">Aplicativo</h2>${N.permiso() ? `<p class="gris">Os avisos estão ligados. Com o aplicativo fechado, eles podem demorar uns 15 minutos.</p>` : `<p class="aviso">Os avisos estão desligados neste telefone.</p><button class="b2" id="aPermiso">Ligar os avisos</button> `}<button class="b2" id="aBuscar">Buscar atualização</button>`;
     caja.querySelector("#aBuscar").onclick = () => N.buscarActualizacion(); const p = caja.querySelector("#aPermiso"); if (p) p.onclick = () => N.pedirPermiso(); return;
   }
-  try { const r = await fetch(`https://api.github.com/repos/${APK}/releases/tags/ultimo`); if (!r.ok || !(await r.json()).assets.some((a) => a.name === "Camila.apk")) return; } catch { return; }
+  try { const r = await fetch(`https://api.github.com/repos/${APK}/releases/tags/ultimo`); if (!r.ok || !(await r.json()).assets.some((a) => a.name === "Kamilly.apk")) return; } catch { return; }
   caja.innerHTML = `<h2 style="margin-top:28px">Aplicativo para Android</h2><p class="gris">É este mesmo painel, com avisos no telefone quando chega uma mensagem ou uma consulta.</p><a class="b2" href="${BAJAR}">Baixar o aplicativo</a>`;
 }
 
