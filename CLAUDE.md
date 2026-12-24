@@ -11,7 +11,7 @@ Sitio web de Camila, amiga de Mauro, para mostrar sus trabajos de **xilograbura*
 - **El sitio público**: la obra, quién es ella y cómo contactarla.
 - **El panel de Camila**: desde el teléfono, sin tocar código ni pedir ayuda, carga y edita obras, textos y publicaciones, y ve las consultas. Ella no programa: cada pantalla se entiende sola.
 
-Estado al 24-dic-2026: **en línea** (https://maurogasta-crypto.github.io/Cami/, panel en `panel.html`), con las reglas v3 publicadas (**hay que publicar `firestore.rules` v4** para las preguntas), seis obras a la vista y cuatro ocultas porque no tienen título, y la app firmada y publicada (release `ultimo` de `cami-apk`; huella en `CLIENTES` de `pizarra`). Mapa, pruebas y cupos: `README.md`.
+Estado al 24-dic-2026: **en línea** (https://maurogasta-crypto.github.io/Cami/, panel en `panel.html`), con las reglas v4 publicadas, seis obras a la vista y cuatro ocultas porque no tienen título, y la app firmada y publicada (release `ultimo` de `cami-apk`; huella en `CLIENTES` de `pizarra`). Mapa, pruebas y cupos: `README.md`.
 
 - **Idiomas** (Mauro, 24-dic): el sitio va en **portugués**, con opción de **inglés**. El panel, en portugués. Los títulos de las obras no se traducen.
 - Base: Firebase `cami-ab0dc`, propia (**una app, una base**). `firebase-init.js` es el único contacto con el SDK, diferido.
