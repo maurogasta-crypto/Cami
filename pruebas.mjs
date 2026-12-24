@@ -100,6 +100,10 @@ prueba("buscadores: se presenta como galería, y a la venta sólo si ella puso �
   assert.ok(ld(D).some((n) => [].concat(n["@type"]).includes("ImageGallery") && n.mainEntity.numberOfItems === 2)); assert.match(V.pagina(X("pt")), /<title>Ejemplo · Galeria de xilogravuras<\/title>/);
   const o = O.obra("ID9", { titulo: "x", fotos: [F1], actualizadoEn: "2026-12-24T10:00:00Z" }); assert.match(V.mapa({ ...D, obras: [o] }, "https://e.com/"), /<lastmod>2026-12-24T10:00:00Z/);
 });
+prueba("una página armada sabe si quedó vieja, y no pregunta de más", () => {
+  const h = V.pagina({ ...X("pt"), armado: "2026-12-24T10:00:00Z" }), t = Date.parse("2026-12-24T10:00:00Z"); assert.ok(h.includes(`data-huella="${O.huellaDe(D)}"`)); assert.ok(!O.quedoVieja("2026-12-24T10:00:00Z", t + 80 * 60000)); assert.ok(O.quedoVieja("2026-12-24T10:00:00Z", t + 91 * 60000));
+  assert.equal(O.huellaDe(JSON.parse(JSON.stringify(D))), O.huellaDe(D)); assert.notEqual(O.huellaDe({ ...D, obras: [] }), O.huellaDe(D)); assert.match(h, /<body data-idioma="pt" data-raiz="" data-armado/);
+});
 prueba("las preguntas: se escapan, se cuentan las que esperan y nunca hay más de tres", () => {
   const l = [{ texto: "<b>¿A?", opciones: ["Sim"], estado: "abierta", orden: 2 }, { texto: "¿B?", estado: "abierta", respuesta: "x", orden: 1 }, { texto: "¿C?", estado: "cerrada" }].map((d, i) => Q.pregunta("p" + i, d));
   assert.deepEqual(Q.abiertas(l).map((p) => p.id), ["p1", "p0"]); assert.equal(Q.faltan(l), 1); assert.equal(Q.faltan(null), 0);

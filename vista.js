@@ -1,5 +1,5 @@
 // ─────────────────────────────────────────────────────────────────────────────
-// vista.js — Cómo se ve cada página del sitio público. Sello: vista-2 (24-dic-2026)
+// vista.js — Cómo se ve cada página del sitio público. Sello: vista-3 (24-dic-2026)
 //
 // Devuelve texto HTML y nada más: lo usa gerar.mjs para armar las páginas planas
 // que leen los buscadores, y sitio.js para lo que todavía no se armó. Así las dos
@@ -9,7 +9,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 import * as O from "./obra.js";
 
-export const VERSION = "vista-2";
+export const VERSION = "vista-3";
 export const T = {
   pt: { html: "pt-BR", galeria: "Galeria de xilogravuras", oficio: "Xilogravura", obra: "Obra", sobre: "Sobre", novidades: "Novidades", contato: "Contato", otro: "English", panel: "Painel", saltar: "Ir para a obra",
     vacio: "Em breve, a obra", vacioTexto: "Ainda não há trabalhos publicados.", todas: "Toda a obra", tecnica: "Técnica", anio: "Ano", medidas: "Medidas", tirada: "Tiragem", papel: "Papel", serie: "Série", estado: "Situação", precio: "Preço",
@@ -123,7 +123,7 @@ export function pagina(x, o) {
 ${f ? `<meta property="og:image" content="${x.base}${archivo(f.id, "m")}"><meta property="og:image:width" content="${anchoDe(f, "m")}"><meta property="og:image:height" content="${Math.round(anchoDe(f, "m") * f.h / f.w)}"><meta property="og:image:alt" content="${esc(o ? alt(x, o) : s.nombre)}"><meta name="twitter:card" content="summary_large_image">` : ""}
 <meta name="theme-color" content="${f ? f.tinta : "#16181b"}"><link rel="icon" href="${x.raiz}favicon.svg" type="image/svg+xml"><link rel="preload" href="${x.raiz}letras/grenze-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="${x.raiz}sitio.css">
 <script type="application/ld+json">${JSON.stringify(estructurados(x, o)).replace(/</g, "\\u003c")}</script></head>
-<body data-idioma="${x.idioma}" data-raiz="${x.raiz}">
+<body data-idioma="${x.idioma}" data-raiz="${x.raiz}"${x.armado ? ` data-armado="${x.armado}" data-huella="${O.huellaDe(x.D)}"` : ""}>
 ${cuerpo(x, o)}
 <script type="module" src="${x.raiz}sitio.js"></script></body></html>
 `;

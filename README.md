@@ -9,7 +9,7 @@ panel.html (ella) ──► Firestore cami-ab0dc ──► gerar.mjs, cada hora 
                           ▲ consultas del formulario ◄──────────────────────────────────┘
 ```
 
-Quien visita no toca la base (salvo al mandar una consulta). «Ver o site» del panel agrega `?fresco` y muestra lo recién guardado sin esperar.
+Quien visita no toca la base (salvo al mandar una consulta, o si la página tiene más de hora y media: ahí se fija si hay algo nuevo y lo dibuja, porque GitHub no asegura la corrida de cada hora). «Ver o site» del panel agrega `?fresco` y muestra lo recién guardado sin esperar.
 
 | Archivo | Qué es |
 |---|---|

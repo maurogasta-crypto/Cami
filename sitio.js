@@ -1,15 +1,17 @@
 // ─────────────────────────────────────────────────────────────────────────────
-// sitio.js — Lo que se mueve en el sitio público. Sello: sitio-2 (24-dic-2026)
+// sitio.js — Lo que se mueve en el sitio público. Sello: sitio-3 (24-dic-2026)
 //
 // Las páginas ya vienen armadas (gerar.mjs) y se leen sin esto. Acá: la foto en
 // grande, el formulario, y dibujar en el momento lo que todavía no se armó:
-// con `?fresco` (el botón «Ver o site» del panel) o en una dirección nueva (404).
+// con `?fresco` (el botón «Ver o site» del panel), en una dirección nueva (404), o
+// si la página quedó vieja: GitHub no asegura el armado de cada hora (el 24-dic-2026
+// pasó cuatro horas sin correr), y lo que ella publica tiene que verse igual.
 // ─────────────────────────────────────────────────────────────────────────────
 import * as O from "./obra.js";
 import * as V from "./vista.js";
 import { traerTodo, traerFoto, enviarConsulta } from "./publico.js";
 
-export const VERSION = "sitio-2";
+export const VERSION = "sitio-3";
 const B = document.body, $ = (id) => document.getElementById(id);
 let idioma = B.dataset.idioma || "pt", raiz = B.dataset.raiz || "";
 
@@ -59,14 +61,14 @@ function formulario() {
 }
 
 /* ── Dibujar en el momento ── */
-async function dibujar() {
+async function dibujar(ya) {
   if (B.dataset.vacia != null) {   // la página 404: la dirección dice qué se pidió
     const p = location.pathname.split("/"); raiz = location.hostname.endsWith("github.io") ? `/${p[1]}/` : "/";
     const r = location.pathname.startsWith(raiz) ? location.pathname.slice(raiz.length) : ""; if (/^en(\/|$)/.test(r)) idioma = "en";
     B.dataset.pedida = r.replace(/^en\/?/, "");
   }
   const t = V.T[idioma], nota = (h, p, b = "") => { B.innerHTML = `<main class="hoja aviso"><h1>${h}</h1><p>${p}</p>${b}</main>`; };
-  let D; try { D = await traerTodo(); }
+  let D = ya; if (!D) try { D = await traerTodo(); }
   catch (e) { return e.estado === 403 ? nota(t.vacio, t.preparando) : nota(t.sinSenal, "", `<button class="boton" onclick="location.reload()">${t.reintentar}</button>`); }
   const x = { D, idioma, raiz, base: "", selos: [] }, pedida = B.dataset.pedida || "", en = document.querySelector("main.ficha");
   const id = en ? en.dataset.obra : O.idDeFicha((pedida.match(/^obra\/([^/]+)/) || [])[1]), o = id ? D.obras.find((w) => w.id === id) : null;
@@ -77,4 +79,14 @@ async function dibujar() {
 }
 if (B.dataset.vacia != null || new URLSearchParams(location.search).has("fresco")) await dibujar();
 formulario(); revisar(); addEventListener("load", revisar);
+
+async function ponerseAlDia() {
+  if (!B.dataset.huella || new URLSearchParams(location.search).has("fresco") || !O.quedoVieja(B.dataset.armado)) return;
+  const G = "sitio-al-dia"; let D = null; try { const g = JSON.parse(sessionStorage.getItem(G)); if (g && Date.now() - g.al < 10 * 60000) D = g.D; } catch { /* sin guardado */ }
+  if (!D) { D = await traerTodo(); try { sessionStorage.setItem(G, JSON.stringify({ al: Date.now(), D })); } catch { /* sin lugar */ } }
+  const escribiendo = [...document.querySelectorAll("#form input, #form textarea")].some((i) => i.value);
+  if (O.huellaDe(D) === B.dataset.huella || visor || escribiendo) return;
+  const y = scrollY; await dibujar(D); formulario(); revisar(); scrollTo({ top: y, behavior: "instant" });
+}
+ponerseAlDia().catch(() => {});   // sin señal queda lo armado, que ya se ve
 if (location.hash && $(location.hash.slice(1)) && B.dataset.vacia != null) $(location.hash.slice(1)).scrollIntoView();

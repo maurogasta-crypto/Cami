@@ -4,6 +4,8 @@
 # panel llegue a las páginas que leen los buscadores (gerar.mjs). No usa ningún
 # secreto: lee la base como un visitante. Requiere Settings → Pages → Source:
 # GitHub Actions; mientras Pages esté apagado se saltea en vez de fallar.
+# GitHub NO asegura esas corridas (puede saltearlas): si la página quedó vieja,
+# sitio.js trae lo nuevo de la base.
 # OJO: GitHub apaga las corridas programadas tras 60 días sin cambios en el
 # repositorio; se prenden de nuevo desde la pestaña Actions.
 

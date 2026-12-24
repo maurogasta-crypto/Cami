@@ -1,6 +1,6 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // obra.js — La forma de los datos y todo lo que se calcula de ella.
-// Sello: obra-3 (24-dic-2026)
+// Sello: obra-4 (24-dic-2026)
 //
 // No toca el navegador ni Firebase: lo importan el sitio, el panel y el banco.
 // Si cambia un campo, cambia acá Y en firestore.rules.
@@ -28,7 +28,7 @@
 // El PRECIO que se escribe se ve en el sitio; vacío, dice «consultar». No hay
 // «precio oculto»: todo lo que está en una obra publicada lo puede leer cualquiera.
 // ─────────────────────────────────────────────────────────────────────────────
-export const VERSION = "obra-3";
+export const VERSION = "obra-4";
 
 /* Los tres tamaños de cada foto. Un documento de Firestore no pasa de 1 MB. */
 export const TAMANOS = { p: 480, m: 1000, g: 1800 };
@@ -155,6 +155,12 @@ export function faltaEnConsulta(c) {
   if (!mail(c.contacto) && String(c.contacto || "").replace(/\D/g, "").length < 8) return "contacto";
   return txt(c.mensaje) ? "" : "mensaje";
 }
+
+/* Una huella corta de todo lo publicado: dice si una página armada quedó vieja. */
+export function huellaDe(D) { const s = JSON.stringify(D); let a = 0x811c9dc5, b = 5381; for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); a = Math.imul(a ^ c, 16777619) >>> 0; b = (Math.imul(b, 33) + c) >>> 0; } return a.toString(36) + b.toString(36); }
+/* ¿Hace falta mirar la base? Sólo si la página tiene más de hora y media: con el
+   armado de cada hora andando, nadie que visite gasta cupo. */
+export const quedoVieja = (armado, ahora = Date.now()) => { const t = Date.parse(armado || ""); return !t || ahora - t > 90 * 60000; };
 
 /* ── De la API REST de Firestore a un objeto común ── */
 function valor(v) {

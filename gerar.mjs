@@ -1,6 +1,6 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // gerar.mjs — Arma el sitio plano que leen las personas y los buscadores.
-// Sello: gerar-3 (24-dic-2026)
+// Sello: gerar-4 (24-dic-2026)
 //
 //   node gerar.mjs <carpeta> <dirección del sitio>
 //
@@ -20,7 +20,7 @@ import * as V from "./vista.js";
 import { traerTodo, traerFoto, traerSelos } from "./publico.js";
 import { archivoOTS } from "./herramientas/sello-red.mjs";
 
-export const VERSION = "gerar-3";
+export const VERSION = "gerar-4";
 const [, , salida, direccion] = process.argv;
 if (!salida || !/^https?:\/\//.test(direccion || "")) { console.error("Uso: node gerar.mjs <carpeta> <https://dirección/>"); process.exit(2); }
 const base = direccion.replace(/\/*$/, "/"), aqui = path.dirname(new URL(import.meta.url).pathname);
@@ -46,7 +46,7 @@ async function unaFoto(nombre, id, t) {
 }
 for (let i = 0; i < fotos.length; i += 6) await Promise.all(fotos.slice(i, i + 6).flatMap((id) => Object.keys(O.TAMANOS).map(async (t) => { const n = `${id}_${t}.jpg`, b = await unaFoto(n, id, t); if (b) poner("fotos/" + n, b); else faltan++; })));
 
-for (const [ruta, idioma, o] of V.paginas(D)) poner(ruta, V.pagina({ D, idioma, selos, base, raiz: "../".repeat(ruta.split("/").length - 1) }, o));
+for (const [ruta, idioma, o] of V.paginas(D)) poner(ruta, V.pagina({ D, armado: new Date().toISOString(), idioma, selos, base, raiz: "../".repeat(ruta.split("/").length - 1) }, o));
 const mapa = V.mapa(D, base); poner("sitemap.xml", mapa);
 /* IndexNow: avisar a Bing, Yandex, Seznam y otros lo que cambió. La llave no es
    un secreto: sólo prueba que quien avisa puede escribir en esta dirección. Google no
