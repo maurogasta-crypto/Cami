@@ -1,6 +1,6 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // obra.js — La forma de los datos y todo lo que se calcula de ella.
-// Sello: obra-1 (24-dic-2026)
+// Sello: obra-2 (24-dic-2026)
 //
 // No toca el navegador ni Firebase: lo importan el sitio, el panel y el banco.
 // Si cambia un campo, cambia acá Y en firestore.rules.
@@ -28,7 +28,7 @@
 // El PRECIO que se escribe se ve en el sitio; vacío, dice «consultar». No hay
 // «precio oculto»: todo lo que está en una obra publicada lo puede leer cualquiera.
 // ─────────────────────────────────────────────────────────────────────────────
-export const VERSION = "obra-1";
+export const VERSION = "obra-2";
 
 /* Los tres tamaños de cada foto. Un documento de Firestore no pasa de 1 MB. */
 export const TAMANOS = { p: 480, m: 1000, g: 1800 };
@@ -58,7 +58,7 @@ export function publicacion(id, d = {}) {
 export function sitio(d) {
   d = d || {};
   return {
-    nombre: txt(d.nombre) || "Camila", frase: txt(d.frase), fraseEn: txt(d.fraseEn), sobre: txt(d.sobre), sobreEn: txt(d.sobreEn),
+    nombre: txt(d.nombre) || "Kamilly", frase: txt(d.frase), fraseEn: txt(d.fraseEn), sobre: txt(d.sobre), sobreEn: txt(d.sobreEn),
     fotoSobre: fotos([d.fotoSobre])[0] || null, whatsapp: txt(d.whatsapp), mail: txt(d.mail), instagram: txt(d.instagram), lugar: txt(d.lugar), formulario: d.formulario === true
   };
 }

@@ -1,6 +1,6 @@
 # Guia para mudar o site com o seu chat
 
-A primeira parte é para você, Camila. A segunda é para o seu chat (claude.ai, a conta gratuita serve).
+A primeira parte é para você, Kamilly. A segunda é para o seu chat (claude.ai, a conta gratuita serve).
 
 **Obras, fotos, textos, novidades e contatos não se mudam por aqui:** isso se faz no painel, sem tocar em código. Esta guia é para mudar o site em si: uma cor, um tamanho, uma palavra dos botões, a ordem de uma página.
 
