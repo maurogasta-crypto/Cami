@@ -91,8 +91,13 @@ prueba("las reglas: sin comodín, con sonda, y los campos de cada documento son 
   for (const c of r.match(/function obraBien[\s\S]*?hasOnly\(\[([^\]]+)/)[1].match(/\w+/g)) assert.match(p, new RegExp(`\\b${c}[:,]`), "obra: " + c);
   assert.ok(r.includes(O.ESTADOS.map((e) => `"${e}"`).join(", ")), "los estados"); assert.ok(r.includes(`d.fotos.size() <= ${O.FOTOS_MAX}`));
 });
+prueba("la guía para el chat de Camila: las partes existen y no ofrecen lo que se cuida aparte", () => {
+  const g = leer("GUIA-PARA-TU-CHAT.md"), m = JSON.parse(leer("areas.json")); assert.equal(m.guia, "GUIA-PARA-TU-CHAT.md"); assert.ok(todos.includes(m.archivo)); assert.equal(new Set(m.areas.map((a) => a.id)).size, m.areas.length);
+  const cuidados = ["firestore.rules", "firebase-init.js", "nucleo.js", "mensajes.js", "publico.js", "gerar.mjs"]; cuidados.forEach((f) => assert.ok(g.includes("`" + f + "`"), f));
+  for (const a of m.areas) { assert.ok(a.titulo && a.que && a.probar, a.id); for (const f of a.archivos) { assert.ok(todos.includes(f), f); assert.ok(!cuidados.includes(f), f); } }
+});
 prueba("nada con forma de secreto ni datos personales", () => {
-  for (const f of [...JS, ...HTML, "README.md", "CLAUDE.md"].filter((x) => x !== "pruebas.mjs")) {
+  for (const f of [...JS, ...HTML, "README.md", "CLAUDE.md", "GUIA-PARA-TU-CHAT.md", "areas.json"].filter((x) => x !== "pruebas.mjs")) {
     const t = leer(f); assert.doesNotMatch(t, /api_secret\s*[:=]|PRIVATE KEY/, f); assert.doesNotMatch(t, /[\w.]+@(gmail|hotmail|outlook|yahoo)\./i, f);
   }
 });

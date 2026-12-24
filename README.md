@@ -23,6 +23,7 @@ Quien visita no toca la base (salvo al mandar una consulta). «Ver o site» del 
 | `firestore.rules` | plantilla de las reglas (UID como marcadores); se copia lista desde `diagnostico.html` |
 | `diagnostico.html` | qué anda y qué no |
 | `herramientas/selar.mjs` · `sello-red.mjs` | el sello de tiempo |
+| `GUIA-PARA-TU-CHAT.md` · `areas.json` | para que Camila trabaje el sitio con su propio chat: cómo se hace, y qué partes puede bajar |
 | `pruebas-de-fecha/` | sellos hechos antes de que hubiera base: sólo huellas |
 | `index.html` · `404.html` | cáscaras: la portada publicada la arma `gerar.mjs`; la 404 busca en la base una obra recién cargada |
 | `letras/` | Grenze y Alegreya Sans (licencia OFL) |

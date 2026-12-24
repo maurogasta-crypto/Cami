@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "archivo": "vista.js",
+  "guia": "GUIA-PARA-TU-CHAT.md",
+  "nota": "Las partes del sitio que Camila puede bajar para trabajar con su propio chat (panel compartido, invitado.html). Lo que no está acá se pide: cuentas, fotos, conversación, reglas y publicación.",
+  "areas": [
+    { "id": "aparencia", "titulo": "Aparência do site (cores, letras, tamanhos)", "riesgo": "baixo", "que": "Como o site se vê: espaços, tamanhos, letras, as marcas de goiva nas bordas e o mural de obras. Não muda textos.", "tramos": [], "probar": "abrir o site no telefone e no computador", "archivos": ["sitio.css"] },
+    { "id": "paginas", "titulo": "Páginas e textos fixos (português e inglês)", "riesgo": "médio", "que": "O que tem em cada página pública e em que ordem, e as palavras fixas dos botões e títulos nos dois idiomas.", "tramos": [], "probar": "abrir a entrada, uma obra e a versão em inglês", "archivos": ["vista.js", "sitio.css"] },
+    { "id": "movimento", "titulo": "O que se mexe no site (foto grande, formulário)", "riesgo": "médio", "que": "Abrir a foto em tamanho grande e enviar o formulário de contato.", "tramos": [], "probar": "abrir uma foto em tamanho grande e voltar; tocar em Enviar com o formulário vazio", "archivos": ["sitio.js", "vista.js"] },
+    { "id": "painel-aparencia", "titulo": "Aparência do painel", "riesgo": "baixo", "que": "Como se vê o painel onde você publica: tamanhos, cores e espaços.", "tramos": [], "probar": "entrar no painel pelo telefone e abrir uma obra", "archivos": ["panel.css"] },
+    { "id": "painel-telas", "titulo": "Telas do painel", "riesgo": "alto", "que": "O que cada tela do painel pergunta e mostra. Um campo novo precisa também das regras da base: esse se pede em Conversa.", "tramos": [], "probar": "abrir uma obra escondida, mudar algo e salvar", "archivos": ["panel.js", "panel.html"] }
+  ]
+}
