@@ -160,6 +160,21 @@ await es("lecturas: NO la de otro", escribir("cami", "lecturas/mauro", LEI), NO)
 await es("lecturas: el agente marca la suya", escribir("agente", "lecturas/agente", LEI), SI);
 await es("consultas: el agente sigue sin leerlas", listar("agente", "consultas"), NO);
 
+const PG = { de: "agente", texto: "¿?", porQue: "", opciones: ["a", "b"], obras: [], orden: 0, estado: "abierta", respuesta: "", respondidaPor: "", respondidaEn: null };
+for (const q of [null, "nadie2", "cami"]) await es(`preguntas: ${q || "el público"} NO pone una`, escribir(q, "preguntas/p", PG, { hora: true }), NO);
+await es("preguntas: el agente la pone", escribir("agente", "preguntas/p", PG, { hora: true }), SI);
+await es("preguntas: el agente NO la pone ya contestada", escribir("agente", "preguntas/q", { ...PG, respuesta: "x" }, { hora: true }), NO);
+for (const q of [null, "nadie2"]) await es(`preguntas: ${q || "el público"} NO las lee`, listar(q, "preguntas"), NO);
+await es("preguntas: Camila las lee", listar("cami", "preguntas"), SI);
+const contestar = async (q, d) => (await fetch(`${U}:commit`, { method: "POST", headers: cab(q), body: JSON.stringify({ writes: [{ update: { name: `${D}/preguntas/p`, fields: f(d) }, updateMask: { fieldPaths: Object.keys(d) }, updateTransforms: [{ fieldPath: "respondidaEn", setToServerValue: "REQUEST_TIME" }] }] }) })).status;
+await es("preguntas: Camila contesta", contestar("cami", { respuesta: "a", respondidaPor: "cami" }), SI);
+await es("preguntas: Camila cambia su respuesta", contestar("cami", { respuesta: "b", respondidaPor: "cami" }), SI);
+await es("preguntas: NO cambia lo que se preguntó", contestar("cami", { respuesta: "b", respondidaPor: "cami", texto: "otra" }), NO);
+await es("preguntas: el agente NO contesta por ella", contestar("agente", { respuesta: "c", respondidaPor: "agente" }), NO);
+await es("preguntas: Camila NO la cierra", escribir("cami", "preguntas/p", { estado: "cerrada" }, { mascara: true }), NO);
+await es("preguntas: el agente la cierra", escribir("agente", "preguntas/p", { estado: "cerrada" }, { mascara: true }), SI);
+await es("preguntas: cerrada, ya NO se contesta", contestar("cami", { respuesta: "d", respondidaPor: "cami" }), NO);
+
 const sello = reglas.match(/v == "(v[^"]+)"/)[1];
 await es("sonda: el sello contesta «no existe»", leer(null, "_reglas/" + sello), 404);
 await es("sonda: otro sello, no", leer(null, "_reglas/v0-00000000"), NO);

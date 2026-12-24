@@ -1,4 +1,4 @@
-/* panel.css — El panel de Camila, para el teléfono. Sello: estilopanel-2 (24-dic-2026) */
+/* panel.css — El panel de Camila, para el teléfono. Sello: estilopanel-3 (24-dic-2026) */
 @font-face { font-family: Grenze; font-weight: 700; font-display: swap; src: url(letras/grenze-latin-700-normal.woff2) format("woff2"); }
 @font-face { font-family: "Alegreya Sans"; font-weight: 400; font-display: swap; src: url(letras/alegreya-sans-latin-400-normal.woff2) format("woff2"); }
 @font-face { font-family: "Alegreya Sans"; font-weight: 700; font-display: swap; src: url(letras/alegreya-sans-latin-700-normal.woff2) format("woff2"); }
@@ -63,3 +63,9 @@ details.mas { margin-top: 20px; border-top: 1px solid var(--linea); border-botto
 .capa { position: fixed; inset: 0; background: var(--papel); z-index: 10; overflow-y: auto; } .capa .cont { padding-bottom: 24px; } .capa .titulo { display: flex; align-items: center; gap: 12px; padding: 12px 0 8px; } .capa h1 { font-size: 1.8rem; }
 .pegado { position: sticky; bottom: 0; background: var(--papel); border-top: 1px solid var(--linea); padding: 10px 0 calc(12px + env(safe-area-inset-bottom)); margin-top: 26px; z-index: 2; }
 #aviso { position: fixed; left: 16px; right: 16px; bottom: 84px; margin: 0 auto; max-width: 480px; background: var(--bien); color: #fff; padding: 13px 16px; z-index: 20; text-align: center; }
+
+/* Las preguntas */
+.cartel { display: block; width: 100%; border: 0; background: #f2c230; color: #16181b; font-weight: 700; padding: 13px 16px; min-height: 48px; } .cartel::after { content: " →"; }
+.pregunta { background: var(--hoja); border: 1px solid var(--linea); padding: 16px 14px; margin: 14px 0; } .pregunta h3 { font: 700 1.25rem/1.25 "Alegreya Sans", system-ui, sans-serif; margin: 0; }
+.pOpciones { display: grid; gap: 8px; margin-top: 12px; } .pOpciones .b2 { justify-content: flex-start; text-align: left; } .pregunta textarea { min-height: 84px; } .pregunta .b { margin-top: 10px; } .pHecha { white-space: pre-line; border-left: 4px solid var(--bien); padding-left: 12px; }
+.pFotos { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; } .pFotos img { height: 110px; width: auto; }

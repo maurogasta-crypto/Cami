@@ -6,6 +6,8 @@ import { execFileSync } from "node:child_process";
 import * as O from "./obra.js";
 import * as V from "./vista.js";
 import * as M from "./mensajes.js";
+import * as Q from "./preguntas.js";
+import { problema } from "./herramientas/preguntas.mjs";
 
 const leer = (f) => fs.readFileSync(new URL("./" + f, import.meta.url), "utf8");
 const todos = fs.readdirSync(new URL(".", import.meta.url));
@@ -91,9 +93,23 @@ prueba("las reglas: sin comodín, con sonda, y los campos de cada documento son 
   for (const c of r.match(/function obraBien[\s\S]*?hasOnly\(\[([^\]]+)/)[1].match(/\w+/g)) assert.match(p, new RegExp(`\\b${c}[:,]`), "obra: " + c);
   assert.ok(r.includes(O.ESTADOS.map((e) => `"${e}"`).join(", ")), "los estados"); assert.ok(r.includes(`d.fotos.size() <= ${O.FOTOS_MAX}`));
 });
+prueba("buscadores: se presenta como galería, y a la venta sólo si ella puso «disponible» y un precio claro", () => {
+  assert.deepEqual(O.precio("R$ 1.350,50"), { valor: 1350.5, moneda: "BRL" }); assert.deepEqual(O.precio("US$ 80"), { valor: 80, moneda: "USD" }); for (const p of ["", "consultar", "350", "R$ 3.5", "R$ 100 a 200"]) assert.equal(O.precio(p), null, p);
+  const ld = (d, o) => JSON.parse(V.pagina({ ...X("pt"), D: d }, o).match(/ld\+json">(.*?)<\/script>/s)[1])["@graph"], con = (e, p) => { const o = { ...D.obras[0], estado: e, precio: p }; return ld({ ...D, obras: [o] }, o)[0].offers; };
+  assert.equal(con("disponible", "R$ 350").priceCurrency, "BRL"); assert.equal(con("vendida", "R$ 350"), undefined); assert.equal(con("", "R$ 350"), undefined); assert.equal(con("disponible", "a combinar"), undefined);
+  assert.ok(ld(D).some((n) => [].concat(n["@type"]).includes("ImageGallery") && n.mainEntity.numberOfItems === 2)); assert.match(V.pagina(X("pt")), /<title>Ejemplo · Galeria de xilogravuras<\/title>/);
+  const o = O.obra("ID9", { titulo: "x", fotos: [F1], actualizadoEn: "2026-12-24T10:00:00Z" }); assert.match(V.mapa({ ...D, obras: [o] }, "https://e.com/"), /<lastmod>2026-12-24T10:00:00Z/);
+});
+prueba("las preguntas: se escapan, se cuentan las que esperan y nunca hay más de tres", () => {
+  const l = [{ texto: "<b>¿A?", opciones: ["Sim"], estado: "abierta", orden: 2 }, { texto: "¿B?", estado: "abierta", respuesta: "x", orden: 1 }, { texto: "¿C?", estado: "cerrada" }].map((d, i) => Q.pregunta("p" + i, d));
+  assert.deepEqual(Q.abiertas(l).map((p) => p.id), ["p1", "p0"]); assert.equal(Q.faltan(l), 1); assert.equal(Q.faltan(null), 0);
+  const h = Q.lista(l, [], () => ""); assert.ok(!h.includes("<b>¿A") && h.includes("data-cambiar") && h.includes('data-op="0"') && !h.includes("¿C?")); assert.match(Q.lista(l, [], () => "", "p1"), /id="r-p1"/);
+  assert.equal(problema({ id: "abc", texto: "¿?" }), ""); assert.ok(problema({ id: "a b", texto: "x" })); assert.ok(problema({ id: "abc", texto: "x", opciones: ["1", "2", "3", "4", "5"] }));
+  assert.match(leer("mensajes.js"), /col: "preguntas"/); assert.match(leer("gerar.mjs"), /"preguntas\.js"/);
+});
 prueba("la guía para el chat de Camila: las partes existen y no ofrecen lo que se cuida aparte", () => {
   const g = leer("GUIA-PARA-TU-CHAT.md"), m = JSON.parse(leer("areas.json")); assert.equal(m.guia, "GUIA-PARA-TU-CHAT.md"); assert.ok(todos.includes(m.archivo)); assert.equal(new Set(m.areas.map((a) => a.id)).size, m.areas.length);
-  const cuidados = ["firestore.rules", "firebase-init.js", "nucleo.js", "mensajes.js", "publico.js", "gerar.mjs"]; cuidados.forEach((f) => assert.ok(g.includes("`" + f + "`"), f));
+  const cuidados = ["firestore.rules", "firebase-init.js", "nucleo.js", "mensajes.js", "preguntas.js", "publico.js", "gerar.mjs"]; cuidados.forEach((f) => assert.ok(g.includes("`" + f + "`"), f));
   for (const a of m.areas) { assert.ok(a.titulo && a.que && a.probar, a.id); for (const f of a.archivos) { assert.ok(todos.includes(f), f); assert.ok(!cuidados.includes(f), f); } }
 });
 prueba("nada con forma de secreto ni datos personales", () => {

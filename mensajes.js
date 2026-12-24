@@ -1,6 +1,6 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // mensajes.js — La conversación entre quienes administran el sitio y Claude.
-// Sello: mensajes-1 (24-dic-2026)
+// Sello: mensajes-2 (24-dic-2026)
 //
 // Mauro, 24-dic-2026: «que pueda recibir mensajes como en BandoMaps conmigo y
 // mis chats tengan acceso a esas conversaciones con la posibilidad de cargar
@@ -15,7 +15,7 @@
 // 9.000 lecturas por día. Una foto pesa hasta 700 KB: entran unas 1.400 en el GB.
 // Las cuentas de acá no tocan la pantalla ni la base: las prueba pruebas.mjs.
 // ─────────────────────────────────────────────────────────────────────────────
-export const VERSION = "mensajes-1";
+export const VERSION = "mensajes-2";
 export const TEXTO_MAX = 4000, FOTOS_MAX = 4, FOTO_PESO = 700000, LADO = 2000, MINI = 260, ULTIMOS = 60;
 
 export const limpiar = (t) => String(t ?? "").replace(/\r\n?/g, "\n").replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim().slice(0, TEXTO_MAX);
@@ -53,7 +53,8 @@ export function lista(mensajes, yo, ahora = Date.now()) {
    cami-apk). La página pone los textos: así cambian sin rehacer la app. */
 export const vigilancia = (C, uid, sesion) => ({ proyecto: C.projectId, clave: C.apiKey, yo: uid, sesion, mirar: [
   { col: "mensajes", hora: "creadoEn", titulo: "{deNombre}", texto: "{texto}", vacio: "📷 Foto", ruta: "panel.html#conversa" },
-  { col: "consultas", hora: "creadoEn", titulo: "Consulta nova no site", texto: "{nombre} escreveu para você.", vacio: "", ruta: "panel.html#consultas" }
+  { col: "consultas", hora: "creadoEn", titulo: "Consulta nova no site", texto: "{nombre} escreveu para você.", vacio: "", ruta: "panel.html#consultas" },
+  { col: "preguntas", hora: "creadoEn", titulo: "Uma pergunta para você", texto: "{texto}", vacio: "", ruta: "panel.html#perguntas" }
 ] });
 
 /* ── Lo que sigue usa la pantalla ── */

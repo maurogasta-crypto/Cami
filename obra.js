@@ -1,6 +1,6 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // obra.js — La forma de los datos y todo lo que se calcula de ella.
-// Sello: obra-2 (24-dic-2026)
+// Sello: obra-3 (24-dic-2026)
 //
 // No toca el navegador ni Firebase: lo importan el sitio, el panel y el banco.
 // Si cambia un campo, cambia acá Y en firestore.rules.
@@ -28,7 +28,7 @@
 // El PRECIO que se escribe se ve en el sitio; vacío, dice «consultar». No hay
 // «precio oculto»: todo lo que está en una obra publicada lo puede leer cualquiera.
 // ─────────────────────────────────────────────────────────────────────────────
-export const VERSION = "obra-2";
+export const VERSION = "obra-3";
 
 /* Los tres tamaños de cada foto. Un documento de Firestore no pasa de 1 MB. */
 export const TAMANOS = { p: 480, m: 1000, g: 1800 };
@@ -49,17 +49,17 @@ export function obra(id, d = {}) {
     id, titulo: txt(d.titulo) || "Sem título", tecnica: txt(d.tecnica), tecnicaEn: txt(d.tecnicaEn), anio: txt(d.anio), alto: num(d.alto), ancho: num(d.ancho),
     tirada: txt(d.tirada), papel: txt(d.papel), serie: txt(d.serie), estado: ESTADOS.includes(d.estado) ? d.estado : "", precio: txt(d.precio),
     descripcion: txt(d.descripcion), descripcionEn: txt(d.descripcionEn), fotos: fotos(d.fotos), publicada: d.publicada === true,
-    orden: typeof d.orden === "number" ? d.orden : 0, creadoEn: txt(d.creadoEn)
+    orden: typeof d.orden === "number" ? d.orden : 0, creadoEn: txt(d.creadoEn), actualizadoEn: txt(d.actualizadoEn)
   };
 }
 export function publicacion(id, d = {}) {
-  return { id, titulo: txt(d.titulo), tituloEn: txt(d.tituloEn), texto: txt(d.texto), textoEn: txt(d.textoEn), fecha: txt(d.fecha), fotos: fotos(d.fotos), publicada: d.publicada === true, creadoEn: txt(d.creadoEn) };
+  return { id, titulo: txt(d.titulo), tituloEn: txt(d.tituloEn), texto: txt(d.texto), textoEn: txt(d.textoEn), fecha: txt(d.fecha), fotos: fotos(d.fotos), publicada: d.publicada === true, creadoEn: txt(d.creadoEn), actualizadoEn: txt(d.actualizadoEn) };
 }
 export function sitio(d) {
   d = d || {};
   return {
     nombre: txt(d.nombre) || "Kamilly", frase: txt(d.frase), fraseEn: txt(d.fraseEn), sobre: txt(d.sobre), sobreEn: txt(d.sobreEn),
-    fotoSobre: fotos([d.fotoSobre])[0] || null, whatsapp: txt(d.whatsapp), mail: txt(d.mail), instagram: txt(d.instagram), lugar: txt(d.lugar), formulario: d.formulario === true
+    fotoSobre: fotos([d.fotoSobre])[0] || null, whatsapp: txt(d.whatsapp), mail: txt(d.mail), instagram: txt(d.instagram), lugar: txt(d.lugar), formulario: d.formulario === true, actualizadoEn: txt(d.actualizadoEn)
   };
 }
 /* Un campo en el idioma pedido; sin traducción, el portugués. */
@@ -106,6 +106,12 @@ export function mover(lista, id, paso) {
 }
 
 export const medidas = (o, idioma) => (o.alto && o.ancho ? `${[o.alto, o.ancho].map((n) => (idioma === "en" ? String(n) : String(n).replace(".", ","))).join(" × ")} cm` : "");
+/* «R$ 350,00» → { valor: 350, moneda: "BRL" }, para decírselo a los buscadores.
+   Si no se entiende sin adivinar, null: en la página se ve igual lo que ella escribió. */
+export function precio(s) {
+  const m = String(s || "").trim().match(/^(R\$|US\$|USD|EUR|€)\s?(\d{1,3}(?:\.\d{3})+|\d+)(?:,(\d{2}))?$/);
+  return m ? { valor: Number(m[2].replace(/\./g, "") + (m[3] ? "." + m[3] : "")), moneda: { "R$": "BRL", "US$": "USD", USD: "USD", EUR: "EUR", "€": "EUR" }[m[1]] } : null;
+}
 /* «12,5» → 12.5; vacío → null; otra cosa → NaN (el panel avisa). */
 export function numero(s) {
   s = String(s ?? "").trim().replace(",", ".");

@@ -1,6 +1,6 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // gerar.mjs — Arma el sitio plano que leen las personas y los buscadores.
-// Sello: gerar-2 (24-dic-2026)
+// Sello: gerar-3 (24-dic-2026)
 //
 //   node gerar.mjs <carpeta> <dirección del sitio>
 //
@@ -20,7 +20,7 @@ import * as V from "./vista.js";
 import { traerTodo, traerFoto, traerSelos } from "./publico.js";
 import { archivoOTS } from "./herramientas/sello-red.mjs";
 
-export const VERSION = "gerar-2";
+export const VERSION = "gerar-3";
 const [, , salida, direccion] = process.argv;
 if (!salida || !/^https?:\/\//.test(direccion || "")) { console.error("Uso: node gerar.mjs <carpeta> <https://dirección/>"); process.exit(2); }
 const base = direccion.replace(/\/*$/, "/"), aqui = path.dirname(new URL(import.meta.url).pathname);
@@ -30,7 +30,7 @@ let D, selos = [];
 try { D = await traerTodo(); selos = await traerSelos(); }
 catch (e) { if (e.estado !== 403) throw e; console.log("La base dice que no (¿reglas sin publicar?): se arma el sitio vacío."); D = { sitio: O.sitio(null), obras: [], publicaciones: [] }; }
 
-for (const f of ["obra.js", "vista.js", "publico.js", "sitio.js", "firebase-init.js", "nucleo.js", "panel.js", "mensajes.js", "sitio.css", "panel.css", "panel.html", "diagnostico.html", "firestore.rules", "favicon.svg"]) fs.cpSync(path.join(aqui, f), path.join(salida, f));
+for (const f of ["obra.js", "vista.js", "publico.js", "sitio.js", "firebase-init.js", "nucleo.js", "panel.js", "mensajes.js", "preguntas.js", "sitio.css", "panel.css", "panel.html", "diagnostico.html", "firestore.rules", "favicon.svg"]) fs.cpSync(path.join(aqui, f), path.join(salida, f));
 fs.cpSync(path.join(aqui, "letras"), path.join(salida, "letras"), { recursive: true });
 const camino = new URL(base).pathname;
 poner("404.html", fs.readFileSync(path.join(aqui, "404.html"), "utf8").replace(/(href|src)="(?=favicon|sitio)/g, `$1="${camino}`));
@@ -47,7 +47,15 @@ async function unaFoto(nombre, id, t) {
 for (let i = 0; i < fotos.length; i += 6) await Promise.all(fotos.slice(i, i + 6).flatMap((id) => Object.keys(O.TAMANOS).map(async (t) => { const n = `${id}_${t}.jpg`, b = await unaFoto(n, id, t); if (b) poner("fotos/" + n, b); else faltan++; })));
 
 for (const [ruta, idioma, o] of V.paginas(D)) poner(ruta, V.pagina({ D, idioma, selos, base, raiz: "../".repeat(ruta.split("/").length - 1) }, o));
-poner("sitemap.xml", V.mapa(D, base)); poner("robots.txt", `User-agent: *\nAllow: /\n\nSitemap: ${base}sitemap.xml\n`);
+const mapa = V.mapa(D, base); poner("sitemap.xml", mapa);
+/* IndexNow: avisar a Bing, Yandex, Seznam y otros lo que cambió. La llave no es
+   un secreto: sólo prueba que quien avisa puede escribir en esta dirección. Google no
+   lo usa: ése lee el mapa. */
+const LLAVE = "c4d1e7a90b3f4862a5177e0d9c26b8f3"; poner(LLAVE + ".txt", LLAVE);
+const urls = [...mapa.matchAll(/<loc>([^<]+)<\/loc>/g)].map((x) => x[1]), antes = await fetch(base + "sitemap.xml?d=" + Date.now(), { signal: AbortSignal.timeout(10000) }).then((r) => (r.ok ? r.text() : "")).catch(() => "");
+fs.writeFileSync(salida.replace(/\/+$/, "") + "-avisar.json", JSON.stringify({ host: new URL(base).host, key: LLAVE, keyLocation: `${base}${LLAVE}.txt`, urlList: urls }));
+if (process.env.GITHUB_OUTPUT) fs.appendFileSync(process.env.GITHUB_OUTPUT, `cambio=${antes === mapa ? "no" : "si"}\n`);
+ poner("robots.txt", `User-agent: *\nAllow: /\n\nSitemap: ${base}sitemap.xml\n`);
 
 /* Cada certificado, para comprobarlo sin depender de este sitio. */
 for (const s of selos) {

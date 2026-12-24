@@ -1,5 +1,5 @@
 // ─────────────────────────────────────────────────────────────────────────────
-// firestore.rules — Reglas de la base del sitio de Camila (cami-ab0dc). v3.
+// firestore.rules — Reglas de la base del sitio de Camila (cami-ab0dc). v4.
 //
 // ESTO ES LA PLANTILLA, NO LO PUBLICADO. La autoridad es lo que está en la
 // consola de Firebase → Firestore → Reglas. Los UID van como MARCADORES
@@ -26,6 +26,8 @@
 //   · mensajes, mensajesFotos, lecturas (v2): la conversación entre quienes
 //     administran y el agente («Claude», que la lee y a veces contesta). Nunca
 //     pública; nadie edita un mensaje, y cada uno borra sólo los suyos.
+//   · preguntas (v4): las decisiones que le tocan a Kamilly. Las pone y las
+//     cierra el agente; las contesta quien administra, y sólo la respuesta.
 //   · _reglas: la sonda. No hay documentos: dice si ESTE texto está publicado.
 //     Al cambiar algo se vuelve a sellar, desde datos-taller:
 //     node herramientas/sonda-reglas.mjs sellar <ruta>/firestore.rules vN
@@ -37,7 +39,7 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     // ── SONDA (datos: reglas-sonda.js): dice desde afuera qué versión está publicada y si el agente entra. No hay documentos ni datos.
-    match /_reglas/{v} { allow get: if v == "v3-ea365add" || (v == "agente" && request.auth != null && request.auth.uid == "UID-DEL-AGENTE"); }
+    match /_reglas/{v} { allow get: if v == "v4-61c6abbf" || (v == "agente" && request.auth != null && request.auth.uid == "UID-DEL-AGENTE"); }
 
     function conSesion() { return request.auth != null; }
     function esMauro()   { return conSesion() && request.auth.uid == "TU-UID-ACA"; }
@@ -143,6 +145,22 @@ service cloud.firestore {
         && request.resource.data.datos is bytes && request.resource.data.datos.size() <= 700000
         && request.resource.data.creadoEn == request.time;
       allow delete: if edita() && resource.data.de == request.auth.uid;
+    }
+    match /preguntas/{id} {
+      allow read: if edita();
+      allow create: if esAgente()
+        && request.resource.data.keys().hasOnly(["de", "texto", "porQue", "opciones", "obras", "orden", "estado", "respuesta", "respondidaPor", "respondidaEn", "creadoEn"])
+        && texto(request.resource.data.texto, 300) && texto(request.resource.data.porQue, 400)
+        && request.resource.data.opciones is list && request.resource.data.opciones.size() <= 4
+        && request.resource.data.obras is list && request.resource.data.obras.size() <= 6
+        && request.resource.data.estado == "abierta" && request.resource.data.respuesta == ""
+        && request.resource.data.creadoEn == request.time;
+      allow update: if administra() && resource.data.estado == "abierta"
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["respuesta", "respondidaPor", "respondidaEn"])
+        && texto(request.resource.data.respuesta, 2000) && request.resource.data.respuesta.size() > 0
+        && request.resource.data.respondidaPor == request.auth.uid && request.resource.data.respondidaEn == request.time;
+      allow update: if esAgente() && request.resource.data.estado == "cerrada"
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["estado"]);
     }
     match /lecturas/{uid} {
       allow get: if edita() && request.auth.uid == uid;

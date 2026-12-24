@@ -30,7 +30,7 @@ const fila = (m, t, d) => $("res").insertAdjacentHTML("beforeend", `<div class="
 const prueba = async (t, f) => { try { const r = await f(); Array.isArray(r) ? fila(r[0], t, r[1]) : fila("✅", t, r); } catch (e) { fila("❌", t, (e && e.message) || e); } };
 const traer = async (a) => { const r = await fetch(a + "?d=" + Date.now(), { cache: "no-store" }); if (!r.ok) throw new Error(a + ": " + r.status); return r.text(); };
 
-await prueba("Versión de cada archivo", async () => (await Promise.all(["obra.js", "publico.js", "vista.js", "nucleo.js", "firebase-init.js", "sitio.js", "sitio.css", "index.html", "panel.js", "mensajes.js", "panel.css", "panel.html"].map(async (a) => `${a}: ${((await traer(a)).match(/Sello:\s*([a-z]+-\d+)/) || [])[1] || "sin sello"}`))).join("\n"));
+await prueba("Versión de cada archivo", async () => (await Promise.all(["obra.js", "publico.js", "vista.js", "nucleo.js", "firebase-init.js", "sitio.js", "sitio.css", "index.html", "panel.js", "mensajes.js", "preguntas.js", "panel.css", "panel.html"].map(async (a) => `${a}: ${((await traer(a)).match(/Sello:\s*([a-z]+-\d+)/) || [])[1] || "sin sello"}`))).join("\n"));
 let C = null;
 await prueba("El código abre", async () => { const m = await Promise.all(["./obra.js", "./firebase-init.js", "./publico.js", "./vista.js"].map((a) => import(a))); C = m[1].firebaseConfig; return "Los cuatro módulos cargan"; });
 const base = (r) => fetch(`https://firestore.googleapis.com/v1/projects/${C.projectId}/databases/(default)/documents/${r}?key=${C.apiKey}`);

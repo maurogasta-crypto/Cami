@@ -1,5 +1,5 @@
 // ─────────────────────────────────────────────────────────────────────────────
-// panel.js — El panel de Camila. Sello: panel-4 (24-dic-2026)
+// panel.js — El panel de Camila. Sello: panel-5 (24-dic-2026)
 //
 // Cinco partes (Obras, Novidades, Consultas, Conversa, Meus dados), en PORTUGUÉS, y un formulario que se
 // abre encima. Quién puede qué lo deciden las reglas de Firestore: acá sólo se
@@ -9,13 +9,14 @@
 import * as O from "./obra.js";
 import * as F from "./firebase-init.js";
 import * as M from "./mensajes.js";
+import * as Q from "./preguntas.js";
 import { explicar, esc, cuadroDeFotos, miniatura, DATOS, VERSION as V_NUCLEO } from "./nucleo.js";
 
-export const VERSION = "panel-4";
+export const VERSION = "panel-5";
 const $ = (id) => document.getElementById(id);
 const P = $("pantalla");
 let usuario = null, yo = null, charla = null, parte = "obras", cortes = [], abierta = "", tocadoSitio = false, armada = false;
-const B = { obras: null, publicaciones: null, consultas: null, sitio: null, mensajes: null, hasta: 0, solicitudes: [], usuarios: [] };
+const B = { obras: null, publicaciones: null, consultas: null, sitio: null, mensajes: null, preguntas: null, hasta: 0, solicitudes: [], usuarios: [] };
 
 /* ── Avisos ── */
 let reloj = 0;
@@ -49,7 +50,7 @@ addEventListener("beforeunload", (e) => { if (capas.some((c) => c.sucio || c.ocu
 
 /* ── La puerta ── */
 function puerta(modo = "entrar") {
-  $("barra").hidden = $("bCuenta").hidden = true;
+  $("barra").hidden = $("bCuenta").hidden = $("bPerguntas").hidden = true;
   const crear = modo === "crear";
   P.innerHTML = `<h2>${crear ? "Criar minha conta" : "Entrar"}</h2><form id="fPuerta" novalidate>
     ${crear ? `<label class="campo">Seu nome<input id="pNombre" autocomplete="name" maxlength="60"></label>` : ""}
@@ -130,18 +131,20 @@ function escuchar() {
     const nuevo = antes && parte !== "conversa" && B.mensajes.find((m) => m.de !== yo.uid && m.en > B.hasta && !antes.some((a) => a.id === m.id)); if (nuevo) aviso(`Mensagem de ${nuevo.nombre}`);
     pintar("mensajes"); }, sin));
   cortes.push(F.onSnapshot(F.doc(F.db, "lecturas", yo.uid), (d) => { B.hasta = d.exists() ? d.data().hasta.toMillis() : 0; pintar("mensajes"); }, sin));
+  /* Con unas reglas de antes, las preguntas no aparecen y lo demás anda igual. */
+  cortes.push(F.onSnapshot(F.collection(F.db, "preguntas"), (s) => { B.preguntas = s.docs.map((d) => Q.pregunta(d.id, d.data())); pintar("preguntas"); }, () => { B.preguntas = []; pintar("preguntas"); }));
 }
 function soltar() { cortes.forEach((c) => c()); cortes = []; }
 
 let huella = "";
-const PARTES = { obras: verObras, novedades: verNovedades, consultas: verConsultas, conversa: verConversa, sitio: verSitio };
-const COL = { obras: "obras", publicaciones: "novedades", consultas: "consultas", mensajes: "conversa", sitio: "sitio" };
+const PARTES = { obras: verObras, novedades: verNovedades, consultas: verConsultas, conversa: verConversa, sitio: verSitio, perguntas: verPreguntas };
+const COL = { obras: "obras", publicaciones: "novedades", consultas: "consultas", mensajes: "conversa", sitio: "sitio", preguntas: "perguntas" };
 function ir(p) {
   if (!PARTES[p]) p = "obras";
   if (tocadoSitio && p !== "sitio") { if (!confirm("Há mudanças sem salvar em “Meus dados”. Sair mesmo assim?")) return; tocadoSitio = false; }
   parte = p; armada = false; huella = ""; charla = null; history.replaceState(history.state, "", "#" + p);
   document.querySelectorAll("[data-ir]").forEach((b) => { if (b.dataset.ir === p) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
-  scrollTo(0, 0); PARTES[p]();
+  scrollTo(0, 0); cartel(); PARTES[p]();
 }
 document.querySelectorAll("[data-ir]").forEach((b) => { b.onclick = () => ir(b.dataset.ir); });
 /* Tocar un aviso de la app con el panel abierto sólo cambia el #. */
@@ -150,11 +153,14 @@ document.addEventListener("visibilitychange", () => { if (parte === "conversa") 
 function pintar(col) {
   const n = (B.consultas || []).filter((c) => c.estado === "nueva").length; $("globo").textContent = n; $("globo").hidden = !n;
   const m = yo && B.mensajes ? M.sinLeer(B.mensajes, yo.uid, B.hasta) : 0; $("globoM").textContent = m; $("globoM").hidden = !m || parte === "conversa";
+  cartel();
   $("bCuenta").textContent = B.solicitudes.length ? `Minha conta (${B.solicitudes.length})` : "Minha conta";
   /* Guardar una nota no redibuja: si no, el toque siguiente cae en un botón que ya no está. */
   if (col === "consultas") { const h = JSON.stringify(B.consultas.map((c) => ({ ...c, nota: "" }))); if (parte === "consultas" && h === huella) return; huella = h; }
   if (COL[col] === parte && !(parte === "sitio" && armada)) PARTES[parte]();
 }
+/* El cartel de arriba: hay decisiones que esperan. Se ve desde cualquier parte. */
+function cartel() { const n = Q.faltan(B.preguntas); $("bPerguntas").hidden = !n || !yo || parte === "perguntas"; $("bPerguntas").textContent = Q.cartel(n); }
 const cargando = (t) => { P.innerHTML = `<h2>${t}</h2><p>Carregando…</p>`; };
 const mini = (f) => (f ? `<img ${miniatura(f)} alt="" loading="lazy">` : `<span class="nada"></span>`);
 const ahora = () => new Date().toISOString();
@@ -282,6 +288,23 @@ function verConversa() {
   else charla = M.abrir(P, { F, yo, traer: () => B.mensajes, fallo, aviso, verFoto: (src) => { const c = abrirCapa("Foto"); c.adentro.innerHTML = `<img class="fotoGrande" src="${src}" alt="">`; } });
   leido();
 }
+/* ── Las preguntas (preguntas.js) ── */
+let cambiando = "";
+function verPreguntas() {
+  if (!B.preguntas) return cargando("Perguntas para você");
+  const escrito = [...P.querySelectorAll(".pregunta textarea")].map((t) => [t.id, t.value, t === document.activeElement]);
+  P.innerHTML = `<h2>Perguntas para você</h2><p class="gris">São decisões sobre o seu site. O que você responder, o Claude lê e faz na próxima vez que trabalhar nele.</p>${Q.lista(B.preguntas, B.obras, miniatura, cambiando)}`;
+  escrito.forEach(([id, v, foco]) => { const t = $(id); if (t) { t.value = v; if (foco) t.focus(); } });
+  P.querySelectorAll("[data-p]").forEach((c) => {
+    const p = B.preguntas.find((x) => x.id === c.dataset.p);
+    const mandar = async (r) => { r = r.trim(); if (!r) return aviso("Escreva a sua resposta."); cambiando = "";
+      if (await intentar(() => F.updateDoc(F.doc(F.db, "preguntas", p.id), { respuesta: r, respondidaPor: yo.uid, respondidaEn: F.serverTimestamp() }))) aviso("Resposta salva. Obrigada!"); };
+    c.querySelectorAll("[data-op]").forEach((b) => { b.onclick = () => mandar(p.opciones[Number(b.dataset.op)]); });
+    const m = c.querySelector("[data-mandar]"), k = c.querySelector("[data-cambiar]");
+    if (m) m.onclick = () => mandar(c.querySelector("textarea").value); if (k) k.onclick = () => { cambiando = p.id; verPreguntas(); };
+  });
+  try { window.CasaNativa?.visto?.("preguntas", Date.now()); } catch { /* una app vieja */ }
+}
 /* Hasta dónde leí: apaga el globo acá, en los otros teléfonos y en la app. */
 function leido() {
   if (document.hidden || !yo || !B.mensajes?.length) return;
@@ -326,7 +349,7 @@ $("bCuenta").onclick = () => {
       <div id="kApp"></div>
       <h2 style="margin-top:28px">Pedem para entrar</h2>${B.solicitudes.length ? `<ul class="lista">${B.solicitudes.map((s) => `<li class="detalle" data-id="${esc(s.id)}"><b>${esc(s.nombre)}</b><br>${esc(s.mail)}<div class="fila" style="margin-top:10px"><button class="b" data-si>Dar permissão</button><button class="b2" data-no>Recusar</button></div></li>`).join("")}</ul>` : `<p class="gris">Ninguém por enquanto.</p>`}
         <h2 style="margin-top:22px">Podem administrar</h2>${B.usuarios.length ? `<ul class="lista">${B.usuarios.map((u) => `<li class="detalle"><label class="llave"><input type="checkbox" data-activo="${esc(u.id)}"${u.activo ? " checked" : ""}><span>${esc(u.nombre)}${u.id === yo.uid ? " (você)" : ""}<small>${esc(u.email)}</small></span></label></li>`).join("")}</ul>` : `<p class="gris">Só você.</p>`}
-      <p class="gris chico" style="margin-top:30px">${[VERSION, M.VERSION, V_NUCLEO, O.VERSION, F.VERSION].join(" · ")} · <a href="diagnostico.html">diagnóstico</a></p>`;
+      <p class="gris chico" style="margin-top:30px">${[VERSION, M.VERSION, Q.VERSION, V_NUCLEO, O.VERSION, F.VERSION].join(" · ")} · <a href="diagnostico.html">diagnóstico</a></p>`;
     laApp(capa.adentro.querySelector("#kApp"));
     $("kSalir").onclick = () => { capa.cerrar(); salir(); };
     $("kClave").onclick = async () => { if (await intentar(() => F.sendPasswordResetEmail(F.auth, usuario.email), capa.adentro)) aviso("Enviamos um e-mail para você escolher outra."); };
@@ -365,7 +388,7 @@ async function laApp(caja) {
   catch (e) { P.innerHTML = `<button class="b" onclick="location.reload()">Tentar de novo</button>`; return fallo(e); }
   F.onAuthStateChanged(F.auth, (u) => {
     if (altaEnCurso) return;
-    soltar(); B.obras = B.publicaciones = B.consultas = B.sitio = B.mensajes = null; B.hasta = 0; charla = null; yo = null; B.solicitudes = []; B.usuarios = []; abierta = ""; tocadoSitio = false;
+    soltar(); B.obras = B.publicaciones = B.consultas = B.sitio = B.mensajes = B.preguntas = null; cambiando = ""; B.hasta = 0; charla = null; yo = null; B.solicitudes = []; B.usuarios = []; abierta = ""; tocadoSitio = false;
     if (u) entrar(u); else { usuario = null; puerta(); }
   });
 })();

@@ -22,6 +22,7 @@ Quien visita no toca la base (salvo al mandar una consulta). «Ver o site» del 
 | `firebase-init.js` | el único contacto con el SDK |
 | `firestore.rules` | plantilla de las reglas (UID como marcadores); se copia lista desde `diagnostico.html` |
 | `diagnostico.html` | qué anda y qué no |
+| `preguntas.js` · `herramientas/preguntas.mjs` | las decisiones que le tocan a Kamilly: las contesta en su panel o en la app |
 | `herramientas/permiso.mjs` | Claude da el permiso a quien lo pidió |
 | `herramientas/selar.mjs` · `sello-red.mjs` | el sello de tiempo |
 | `GUIA-PARA-TU-CHAT.md` · `areas.json` | para que Camila trabaje el sitio con su propio chat: cómo se hace, y qué partes puede bajar |

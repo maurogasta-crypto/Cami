@@ -54,4 +54,4 @@ Site de uma artista de xilogravura, em português e em inglês, com um painel pa
 
 ### O que se pede e não se muda por aqui
 
-`firestore.rules`, `firebase-init.js`, `nucleo.js`, `mensajes.js`, `publico.js`, `gerar.mjs`, `herramientas/` e `.github/`: contas, fotos, conversa, publicação e o registro de data. Se a mudança precisar deles, explique o motivo e diga para pedir em «Conversa».
+`firestore.rules`, `firebase-init.js`, `nucleo.js`, `mensajes.js`, `preguntas.js`, `publico.js`, `gerar.mjs`, `herramientas/` e `.github/`: contas, fotos, conversa, publicação e o registro de data. Se a mudança precisar deles, explique o motivo e diga para pedir em «Conversa».

@@ -1,5 +1,5 @@
 // ─────────────────────────────────────────────────────────────────────────────
-// vista.js — Cómo se ve cada página del sitio público. Sello: vista-1 (24-dic-2026)
+// vista.js — Cómo se ve cada página del sitio público. Sello: vista-2 (24-dic-2026)
 //
 // Devuelve texto HTML y nada más: lo usa gerar.mjs para armar las páginas planas
 // que leen los buscadores, y sitio.js para lo que todavía no se armó. Así las dos
@@ -9,24 +9,24 @@
 // ─────────────────────────────────────────────────────────────────────────────
 import * as O from "./obra.js";
 
-export const VERSION = "vista-1";
+export const VERSION = "vista-2";
 export const T = {
-  pt: { html: "pt-BR", oficio: "Xilogravura", obra: "Obra", sobre: "Sobre", novidades: "Novidades", contato: "Contato", otro: "English", panel: "Painel", saltar: "Ir para a obra",
+  pt: { html: "pt-BR", galeria: "Galeria de xilogravuras", oficio: "Xilogravura", obra: "Obra", sobre: "Sobre", novidades: "Novidades", contato: "Contato", otro: "English", panel: "Painel", saltar: "Ir para a obra",
     vacio: "Em breve, a obra", vacioTexto: "Ainda não há trabalhos publicados.", todas: "Toda a obra", tecnica: "Técnica", anio: "Ano", medidas: "Medidas", tirada: "Tiragem", papel: "Papel", serie: "Série", estado: "Situação", precio: "Preço",
     estados: { disponible: "Disponível", reservada: "Reservada", vendida: "Vendida" }, consultarWa: "Perguntar pelo WhatsApp", consultar: "Perguntar por esta obra", mensaje: "Deixar uma mensagem", grande: "Ver em tamanho grande", foto: "Foto",
     escribile: "Escreva", nombre: "Seu nome", tuContacto: "Seu e-mail ou WhatsApp", texto: "Mensagem", enviar: "Enviar", datos: "Seus dados são usados só para responder a você.", quitar: "Tirar", por: "Sobre", mas: "Ver as anteriores",
     hola: "Olá, vi seu trabalho no site.", holaObra: (t) => `Olá, tenho interesse na obra “${t}”.`, enviando: "Enviando…", llego: "Sua mensagem chegou", respuesta: "A resposta vai para", cerrado: "O formulário está fechado agora. Tente por outro dos contatos.",
     fallo: "Não foi possível enviar. Confira o sinal e toque em Enviar de novo: o que você escreveu continua aqui.", falta: { nombre: "Falta seu nome.", contacto: "Deixe um e-mail ou um número de WhatsApp para receber a resposta.", mensaje: "Falta a mensagem." },
     cerrar: "Fechar", ant: "Anterior", sig: "Seguinte", noesta: "Esta página não existe", preparando: "O site está sendo preparado.", reintentar: "Tentar de novo", sinSenal: "Não foi possível abrir", registro: "Data registrada", registroTexto: "A imagem publicada já existia nesta data, atestada por uma autoridade de carimbo do tempo.", comprobantes: "Comprovantes",
-    descripcion: (n) => `Xilogravuras de ${n}: estampas impressas a partir de madeira entalhada à mão. Veja a obra e entre em contato.` },
-  en: { html: "en", oficio: "Woodcut prints", obra: "Work", sobre: "About", novidades: "News", contato: "Contact", otro: "Português", panel: "Studio login", saltar: "Skip to the work",
+    descripcion: (n) => `Galeria virtual de ${n}: xilogravuras, gravuras impressas a partir de madeira entalhada à mão. Veja a obra completa e fale com a artista.` },
+  en: { html: "en", galeria: "Online gallery of woodcut prints", oficio: "Woodcut prints", obra: "Work", sobre: "About", novidades: "News", contato: "Contact", otro: "Português", panel: "Studio login", saltar: "Skip to the work",
     vacio: "The work, soon", vacioTexto: "Nothing has been published yet.", todas: "All work", tecnica: "Technique", anio: "Year", medidas: "Size", tirada: "Edition", papel: "Paper", serie: "Series", estado: "Status", precio: "Price",
     estados: { disponible: "Available", reservada: "Reserved", vendida: "Sold" }, consultarWa: "Ask on WhatsApp", consultar: "Ask about this print", mensaje: "Leave a message", grande: "View large", foto: "Photo",
     escribile: "Get in touch", nombre: "Your name", tuContacto: "Your email or WhatsApp", texto: "Message", enviar: "Send", datos: "Your details are only used to reply to you.", quitar: "Remove", por: "About", mas: "See earlier news",
     hola: "Hello, I saw your work on your website.", holaObra: (t) => `Hello, I'm interested in “${t}”.`, enviando: "Sending…", llego: "Your message arrived", respuesta: "The reply will go to", cerrado: "The form is closed right now. Please use one of the other contacts.",
     fallo: "It could not be sent. Check your signal and press Send again: what you wrote is still here.", falta: { nombre: "Your name is missing.", contacto: "Leave an email or a WhatsApp number so you can get a reply.", mensaje: "The message is missing." },
     cerrar: "Close", ant: "Previous", sig: "Next", noesta: "This page doesn't exist", preparando: "The site is being prepared.", reintentar: "Try again", sinSenal: "The page could not be opened", registro: "Date on record", registroTexto: "The published image already existed on this date, as attested by a time-stamping authority.", comprobantes: "Proofs",
-    descripcion: (n) => `Woodcuts by ${n}: prints pulled from hand-carved wood. See the work and get in touch.` }
+    descripcion: (n) => `Online gallery of ${n}: original woodcut prints pulled from hand-carved wood. See the full body of work and contact the artist.` }
 };
 export const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
@@ -100,13 +100,15 @@ ${s.formulario ? `<form id="form" novalidate>${o ? `<p id="porObra">${t.por} “
 }
 export const cuerpo = (x, o) => (o ? ficha(x, o) : portada(x)) + contacto(x, o);
 
-export function tituloDe(x, o) { return (o ? o.titulo + " · " : "") + `${x.D.sitio.nombre} · ${T[x.idioma].oficio}`; }
+export function tituloDe(x, o) { return (o ? o.titulo + " · " : "") + `${x.D.sitio.nombre} · ${o ? T[x.idioma].oficio : T[x.idioma].galeria}`; }
 function estructurados(x, o) {
   const s = x.D.sitio, t = T[x.idioma], ig = O.instagram(s.instagram), u = (r) => x.base + r;
   const persona = { "@type": "Person", "@id": u("#artista"), name: s.nombre, jobTitle: t.oficio, url: u(""), ...(s.sobre ? { description: O.en(s, "sobre", x.idioma).slice(0, 500) } : {}), ...(ig ? { sameAs: [`https://www.instagram.com/${ig}/`] } : {}) };
-  const obra = (w) => ({ "@type": "VisualArtwork", "@id": u(camino("pt", w)) + "#obra", name: w.titulo, url: u(camino(x.idioma, w)), artform: x.idioma === "en" ? "Woodcut print" : "Xilogravura", image: { "@type": "ImageObject", contentUrl: u(archivo(w.fotos[0].id, "g")), creditText: s.nombre, creator: { "@id": u("#artista") } }, creator: { "@id": u("#artista") },
-    ...(w.tecnica ? { artMedium: O.en(w, "tecnica", x.idioma) } : {}), ...(w.papel ? { artworkSurface: w.papel } : {}), ...(w.anio ? { dateCreated: w.anio } : {}), ...(w.tirada ? { artEdition: w.tirada } : {}), ...(w.alto && w.ancho ? { height: { "@type": "Distance", name: w.alto + " cm" }, width: { "@type": "Distance", name: w.ancho + " cm" } } : {}), ...(w.descripcion ? { description: O.en(w, "descripcion", x.idioma) } : {}) });
-  return { "@context": "https://schema.org", "@graph": o ? [obra(o), persona] : [{ "@type": "WebSite", url: u(""), name: s.nombre, inLanguage: [T.pt.html, T.en.html] }, persona, ...x.D.obras.map(obra)] };
+  const obra = (w) => ({ "@type": "VisualArtwork", "@id": u(camino("pt", w)) + "#obra", name: w.titulo, url: u(camino(x.idioma, w)), artform: x.idioma === "en" ? "Woodcut print" : "Xilogravura", image: { "@type": "ImageObject", contentUrl: u(archivo(w.fotos[0].id, "g")), creditText: s.nombre, copyrightNotice: "© " + s.nombre, creator: { "@id": u("#artista") } }, creator: { "@id": u("#artista") },
+    ...(w.tecnica ? { artMedium: O.en(w, "tecnica", x.idioma) } : {}), ...(w.papel ? { artworkSurface: w.papel } : {}), ...(w.anio ? { dateCreated: w.anio } : {}), ...(w.tirada ? { artEdition: w.tirada } : {}), ...(w.alto && w.ancho ? { height: { "@type": "Distance", name: w.alto + " cm" }, width: { "@type": "Distance", name: w.ancho + " cm" } } : {}), ...(w.descripcion ? { description: O.en(w, "descripcion", x.idioma) } : {}), ...(w.serie ? { isPartOf: { "@type": "VisualArtwork", name: w.serie } } : {}), ...oferta(w) });
+  /* A la venta se dice sólo si ella lo dijo: estado «disponible» y un precio que se entiende. */
+  function oferta(w) { const p = w.estado === "disponible" && O.precio(w.precio); return p ? { offers: { "@type": "Offer", price: p.valor, priceCurrency: p.moneda, availability: "https://schema.org/InStock", url: u(camino(x.idioma, w)) } } : {}; }
+  return { "@context": "https://schema.org", "@graph": o ? [obra(o), persona, { "@type": "BreadcrumbList", itemListElement: [[s.nombre, camino(x.idioma)], [o.titulo, camino(x.idioma, o)]].map(([name, r], i) => ({ "@type": "ListItem", position: i + 1, name, item: u(r) })) }] : [{ "@type": "WebSite", url: u(""), name: s.nombre, inLanguage: [T.pt.html, T.en.html] }, persona, { "@type": ["CollectionPage", "ImageGallery"], url: u(camino(x.idioma)), name: tituloDe(x), about: { "@id": u("#artista") }, inLanguage: t.html, mainEntity: { "@type": "ItemList", numberOfItems: x.D.obras.length, itemListElement: x.D.obras.map((w, i) => ({ "@type": "ListItem", position: i + 1, item: { "@id": u(camino("pt", w)) + "#obra" } })) } }, ...x.D.obras.map(obra)] };
 }
 /* La página entera, lista para guardar en un archivo. */
 export function pagina(x, o) {
@@ -129,6 +131,7 @@ ${cuerpo(x, o)}
 /* Todas las páginas: [ruta del archivo, idioma, obra]. */
 export const paginas = (D) => ["pt", "en"].flatMap((i) => [null, ...D.obras].map((o) => [camino(i, o) + "index.html", i, o]));
 export function mapa(D, base) {
-  const u = (o) => ["pt", "en"].map((i) => `<url><loc>${esc(base + camino(i, o))}</loc><xhtml:link rel="alternate" hreflang="pt-BR" href="${esc(base + camino("pt", o))}"/><xhtml:link rel="alternate" hreflang="en" href="${esc(base + camino("en", o))}"/>${(o ? o.fotos : D.obras.map((w) => w.fotos[0])).map((f) => `<image:image><image:loc>${esc(base + archivo(f.id, "g"))}</image:loc></image:image>`).join("")}</url>`).join("\n");
+  const cuando = (o) => { const f = (o ? [o] : [D.sitio, ...D.obras, ...D.publicaciones]).map((x) => x.actualizadoEn || "").sort().pop(); return /^\d{4}-\d{2}-\d{2}T/.test(f) ? `<lastmod>${esc(f)}</lastmod>` : ""; };
+  const u = (o) => ["pt", "en"].map((i) => `<url><loc>${esc(base + camino(i, o))}</loc>${cuando(o)}<xhtml:link rel="alternate" hreflang="pt-BR" href="${esc(base + camino("pt", o))}"/><xhtml:link rel="alternate" hreflang="en" href="${esc(base + camino("en", o))}"/>${(o ? o.fotos : D.obras.map((w) => w.fotos[0])).map((f) => `<image:image><image:loc>${esc(base + archivo(f.id, "g"))}</image:loc></image:image>`).join("")}</url>`).join("\n");
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n${[null, ...D.obras].map(u).join("\n")}\n</urlset>\n`;
 }

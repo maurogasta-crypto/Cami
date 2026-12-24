@@ -70,3 +70,6 @@ jobs:
           path: _site
       - id: deployment
         uses: actions/deploy-pages@v4
+      # Avisar a los buscadores (IndexNow) sólo si cambió algo. Si no contestan, no importa.
+      - if: steps.armar.outputs.cambio == 'si'
+        run: curl -s -m 20 -w "IndexNow %{http_code}\n" -H "Content-Type: application/json" --data @_site-avisar.json https://api.indexnow.org/indexnow || true
