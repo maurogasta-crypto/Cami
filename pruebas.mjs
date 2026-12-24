@@ -134,6 +134,14 @@ prueba("se publica todo lo que el panel necesita", () => {
   const g = leer("gerar.mjs").match(/for \(const f of \[([^\]]+)\]/)[1]; const ver = (f, visto = new Set()) => { if (visto.has(f)) return visto; visto.add(f); [...leer(f).matchAll(/from "\.\/([\w.-]+)"/g)].forEach((m) => ver(m[1], visto)); return visto; };
   for (const f of ["panel.html", ...ver("panel.js"), ...ver("sitio.js")]) assert.ok(g.includes(`"${f}"`), f);
 });
+prueba("el archivo que publica el sitio no tiene un renglón que YAML no entienda", () => {
+  let bloque = -1;   // adentro de «run: |» va cualquier cosa
+  leer(".github/workflows/pages.yml").split("\n").forEach((r, i) => {
+    const sangria = r.search(/\S/); if (sangria < 0) return; if (bloque >= 0 && sangria > bloque) return; bloque = -1;
+    if (/:\s*\|\s*$/.test(r)) { bloque = sangria; return; } if (/^\s*#/.test(r)) return;
+    const v = r.match(/^\s*(?:- )?[\w-]+:\s+(.*)$/); if (v && !/^["'\[{]/.test(v[1])) assert.doesNotMatch(v[1], /:\s/, `renglón ${i + 1}: «: » suelto en un valor`);
+  });
+});
 prueba("elegir una foto son dos botones: cámara y archivos", () => { const n = leer("nucleo.js"); assert.match(n, /capture="environment"/); assert.match(n, /Escolher do telefone/); });
 prueba("el panel y el diagnóstico no van a los buscadores", () => ["panel.html", "diagnostico.html", "404.html"].forEach((f) => assert.match(leer(f), /noindex/, f)));
 prueba("cada archivo lleva su sello, y el de adentro coincide", () => {
