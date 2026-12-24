@@ -1,19 +1,21 @@
 // ─────────────────────────────────────────────────────────────────────────────
-// panel.js — El panel de Camila. Sello: panel-2 (24-dic-2026)
+// panel.js — El panel de Camila. Sello: panel-3 (24-dic-2026)
 //
-// Cuatro partes (Obras, Novidades, Consultas, Meus dados), en PORTUGUÉS, y un formulario que se
+// Cinco partes (Obras, Novidades, Consultas, Conversa, Meus dados), en PORTUGUÉS, y un formulario que se
 // abre encima. Quién puede qué lo deciden las reglas de Firestore: acá sólo se
-// elige qué pantalla mostrar. Las cuentas las aprueba Mauro, en «Minha conta».
+// elige qué pantalla mostrar. Las cuentas las aprueba cualquiera que administre, en «Minha conta»
+// (reglas v2: Camila y Mauro, iguales). La app de Android es esta misma página: `CasaNativa`.
 // ─────────────────────────────────────────────────────────────────────────────
 import * as O from "./obra.js";
 import * as F from "./firebase-init.js";
+import * as M from "./mensajes.js";
 import { explicar, esc, cuadroDeFotos, miniatura, DATOS, VERSION as V_NUCLEO } from "./nucleo.js";
 
-export const VERSION = "panel-2";
+export const VERSION = "panel-3";
 const $ = (id) => document.getElementById(id);
 const P = $("pantalla");
-let usuario = null, esDueno = false, parte = "obras", cortes = [], abierta = "", tocadoSitio = false, armada = false;
-const B = { obras: null, publicaciones: null, consultas: null, sitio: null, solicitudes: [], usuarios: [] };
+let usuario = null, yo = null, charla = null, parte = "obras", cortes = [], abierta = "", tocadoSitio = false, armada = false;
+const B = { obras: null, publicaciones: null, consultas: null, sitio: null, mensajes: null, hasta: 0, solicitudes: [], usuarios: [] };
 
 /* ── Avisos ── */
 let reloj = 0;
@@ -80,18 +82,23 @@ function puerta(modo = "entrar") {
 let altaEnCurso = false;
 const ESTADO = { "": "Sem dizer", disponible: "Disponível", reservada: "Reservada", vendida: "Vendida" };
 
-/* Mauro es quien puede leer los pedidos; los demás entran con su ficha activa. */
+/* Quien puede leer los pedidos, administra. Sin ficha sólo entra Mauro (por su
+   UID, en las reglas): la primera vez se le crea, para que figure como los demás. */
 async function entrar(u) {
   usuario = u; P.innerHTML = "<p>Abrindo…</p>";
-  esDueno = false; let puede = false, sinReglas = false;
-  try { await leerUna("solicitudes"); esDueno = puede = true; }
+  let puede = false, sinReglas = false, f = null;
+  try { await leerUna("solicitudes"); puede = true; }
   catch (e) {
     if (e.code !== "permission-denied") { P.innerHTML = `<button class="b" id="otra">Tentar de novo</button>`; $("otra").onclick = () => entrar(u); return fallo(e); }
-    try { const f = await F.getDoc(F.doc(F.db, "usuarios", u.uid)); puede = f.exists() && f.data().activo === true && f.data().rol === "admin"; }
+    try { await F.getDoc(F.doc(F.db, "usuarios", u.uid)); }
     catch { sinReglas = true; }
   }
   if (usuario !== u) return;
   if (!puede) return esperando(u, sinReglas);
+  try { f = await F.getDoc(F.doc(F.db, "usuarios", u.uid)); if (!f.exists()) await F.setDoc(f.ref, { nombre: "Mauro", email: u.email, rol: "admin", activo: true, creadoEn: ahora() }); } catch { /* se entra igual */ }
+  if (usuario !== u) return;
+  yo = { uid: u.uid, nombre: (f && f.exists() && f.data().nombre) || "Mauro" };
+  try { window.CasaNativa?.vigilar?.(JSON.stringify(M.vigilancia(F.firebaseConfig, u.uid, u.refreshToken))); } catch { /* una app vieja */ }
   escuchar(); $("barra").hidden = $("bCuenta").hidden = false; ir(location.hash.slice(1) || "obras");
 }
 const leerUna = (col) => new Promise((ok, mal) => { const c = F.onSnapshot(F.query(F.collection(F.db, col), F.limit(1)), (s) => { if (!s.metadata.fromCache) { c(); ok(s); } }, mal); });
@@ -106,7 +113,7 @@ function esperando(u, sinReglas) {
   $("eDeNuevo").onclick = () => entrar(u); $("eSalir").onclick = salir;
   $("eCopiar").onclick = async () => { try { await navigator.clipboard.writeText(u.uid); aviso("Copiado"); } catch { aviso("Segure o dedo sobre o código para copiar."); } };
 }
-const salir = () => F.signOut(F.auth);
+const salir = () => { try { window.CasaNativa?.vigilar?.(""); } catch { /* una app vieja */ } M.olvidar(); return F.signOut(F.auth); };
 
 /* ── En vivo ── */
 function escuchar() {
@@ -115,24 +122,35 @@ function escuchar() {
   col("obras", (id, d) => O.obra(id, d)); col("publicaciones", (id, d) => O.publicacion(id, d));
   col("consultas", (id, d) => ({ id, ...d }), F.query(F.collection(F.db, "consultas"), F.orderBy("creadoEn", "desc"), F.limit(100)));
   cortes.push(F.onSnapshot(F.doc(F.db, "sitio", "textos"), (d) => { B.sitio = O.sitio(d.data()); B.sitioExiste = d.exists(); pintar("sitio"); }, fallo));
-  if (esDueno) { col("solicitudes", (id, d) => ({ id, ...d })); col("usuarios", (id, d) => ({ id, ...d })); }
+  col("solicitudes", (id, d) => ({ id, ...d })); col("usuarios", (id, d) => ({ id, ...d }));
+  /* Si las reglas publicadas todavía son las de antes, sólo la conversación queda sin andar. */
+  B.sinConversa = null; const sin = (e) => { B.sinConversa = e; if (parte === "conversa") verConversa(); };
+  cortes.push(F.onSnapshot(F.query(F.collection(F.db, "mensajes"), F.orderBy("creadoEn", "desc"), F.limit(M.ULTIMOS)), (s) => {
+    const antes = B.mensajes; B.mensajes = s.docs.map((d) => M.mensaje(d.id, d.data({ serverTimestamps: "estimate" })));
+    const nuevo = antes && parte !== "conversa" && B.mensajes.find((m) => m.de !== yo.uid && m.en > B.hasta && !antes.some((a) => a.id === m.id)); if (nuevo) aviso(`Mensagem de ${nuevo.nombre}`);
+    pintar("mensajes"); }, sin));
+  cortes.push(F.onSnapshot(F.doc(F.db, "lecturas", yo.uid), (d) => { B.hasta = d.exists() ? d.data().hasta.toMillis() : 0; pintar("mensajes"); }, sin));
 }
 function soltar() { cortes.forEach((c) => c()); cortes = []; }
 
 let huella = "";
-const PARTES = { obras: verObras, novedades: verNovedades, consultas: verConsultas, sitio: verSitio };
-const COL = { obras: "obras", publicaciones: "novedades", consultas: "consultas", sitio: "sitio" };
+const PARTES = { obras: verObras, novedades: verNovedades, consultas: verConsultas, conversa: verConversa, sitio: verSitio };
+const COL = { obras: "obras", publicaciones: "novedades", consultas: "consultas", mensajes: "conversa", sitio: "sitio" };
 function ir(p) {
   if (!PARTES[p]) p = "obras";
   if (tocadoSitio && p !== "sitio") { if (!confirm("Há mudanças sem salvar em “Meus dados”. Sair mesmo assim?")) return; tocadoSitio = false; }
-  parte = p; armada = false; huella = ""; history.replaceState(history.state, "", "#" + p);
+  parte = p; armada = false; huella = ""; charla = null; history.replaceState(history.state, "", "#" + p);
   document.querySelectorAll("[data-ir]").forEach((b) => { if (b.dataset.ir === p) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
   scrollTo(0, 0); PARTES[p]();
 }
 document.querySelectorAll("[data-ir]").forEach((b) => { b.onclick = () => ir(b.dataset.ir); });
+/* Tocar un aviso de la app con el panel abierto sólo cambia el #. */
+addEventListener("hashchange", () => { if (usuario && !$("barra").hidden && location.hash.slice(1) !== parte) ir(location.hash.slice(1)); });
+document.addEventListener("visibilitychange", () => { if (parte === "conversa") leido(); });
 function pintar(col) {
   const n = (B.consultas || []).filter((c) => c.estado === "nueva").length; $("globo").textContent = n; $("globo").hidden = !n;
-  if (esDueno) $("bCuenta").textContent = B.solicitudes.length ? `Minha conta (${B.solicitudes.length})` : "Minha conta";
+  const m = yo && B.mensajes ? M.sinLeer(B.mensajes, yo.uid, B.hasta) : 0; $("globoM").textContent = m; $("globoM").hidden = !m || parte === "conversa";
+  $("bCuenta").textContent = B.solicitudes.length ? `Minha conta (${B.solicitudes.length})` : "Minha conta";
   /* Guardar una nota no redibuja: si no, el toque siguiente cae en un botón que ya no está. */
   if (col === "consultas") { const h = JSON.stringify(B.consultas.map((c) => ({ ...c, nota: "" }))); if (parte === "consultas" && h === huella) return; huella = h; }
   if (COL[col] === parte && !(parte === "sitio" && armada)) PARTES[parte]();
@@ -243,7 +261,7 @@ function verConsultas() {
       ${ab ? `<div class="detalle">${c.obraTitulo ? `<p class="gris">Sobre a obra “${esc(c.obraTitulo)}”</p>` : ""}<blockquote>${esc(c.mensaje)}</blockquote><p>${esc(c.contacto)}</p>
         <div class="fila">${wa ? `<a class="b2" target="_blank" rel="noopener" href="${esc(O.enlaceWa(wa, saludo))}">Responder pelo WhatsApp</a>` : ""}${ma ? `<a class="b2" href="${esc(O.enlaceMail(ma, c.obraTitulo ? `Sua mensagem sobre “${c.obraTitulo}”` : "Sua mensagem", saludo))}">Responder por e-mail</a>` : ""}
         <button class="b2" data-hacer="copiar">Copiar o contato</button></div>
-        ${campo("cNota", "Minha nota", c.nota || "", { area: true, max: 1000, ayuda: "Só você vê. Salva sozinha." })}
+        ${campo("cNota", "Minha nota", c.nota || "", { area: true, max: 1000, ayuda: "Só quem administra vê. Salva sozinha." })}
         <div class="fila" style="margin-top:14px"><button class="b" data-hacer="estado">${nueva ? "Já respondi" : "Marcar de novo como nova"}</button><button class="b2 peligro" data-hacer="borrar">Apagar</button></div></div>` : ""}</li>`; }).join("")}</ul>${B.consultas.length === 100 ? `<p class="gris">Aparecem as últimas 100.</p>` : ""}`
     : `<p>Quando alguém escrever pelo site, a mensagem aparece aqui.</p>${B.sitio && !B.sitio.formulario ? `<p class="aviso">O formulário do site está desligado. Ele se liga em “Meus dados”.</p>` : ""}`}`;
   P.querySelectorAll("[data-id]").forEach((b) => { b.onclick = () => { abierta = abierta === b.dataset.id ? "" : b.dataset.id; verConsultas(); }; });
@@ -255,6 +273,20 @@ function verConsultas() {
     estado: () => intentar(() => F.updateDoc(ref, { estado: c.estado === "nueva" ? "contestada" : "nueva" })),
     borrar: () => { if (confirm(`Apagar a mensagem de ${c.nombre}? A mensagem e o contato se perdem.`)) intentar(() => F.deleteDoc(ref)); } };
   P.querySelectorAll("[data-hacer]").forEach((b) => { b.onclick = hacer[b.dataset.hacer]; });
+}
+
+/* ── La conversación ── */
+function verConversa() {
+  if (B.sinConversa) { charla = null; P.innerHTML = "<h2>Conversa</h2>"; return fallo(B.sinConversa.code === "permission-denied" ? "A conversa ainda não está habilitada: falta publicar as regras novas da base. Isso é com o Mauro." : B.sinConversa); }
+  if (charla) charla.refrescar();
+  else charla = M.abrir(P, { F, yo, traer: () => B.mensajes, fallo, aviso, verFoto: (src) => { const c = abrirCapa("Foto"); c.adentro.innerHTML = `<img class="fotoGrande" src="${src}" alt="">`; } });
+  leido();
+}
+/* Hasta dónde leí: apaga el globo acá, en los otros teléfonos y en la app. */
+function leido() {
+  if (document.hidden || !yo || !B.mensajes?.length) return;
+  const u = Math.max(...B.mensajes.map((m) => m.en)); try { window.CasaNativa?.visto?.("mensajes", u); } catch { /* una app vieja */ }
+  $("globoM").hidden = true; if (u > B.hasta && B.mensajes.some((m) => m.de !== yo.uid && m.en > B.hasta)) { B.hasta = u; F.setDoc(F.doc(F.db, "lecturas", yo.uid), { hasta: new Date(u) }).catch(() => {}); }
 }
 
 /* ── Mis datos ── */
@@ -285,14 +317,17 @@ function verSitio() {
   };
 }
 
-/* ── Mi cuenta (y, para Mauro, las personas) ── */
+/* ── Mi cuenta, las personas y la app ── */
+const APK = "maurogasta-crypto/cami-apk", BAJAR = `https://github.com/${APK}/releases/download/ultimo/Camila.apk`;
 $("bCuenta").onclick = () => {
   const capa = abrirCapa("Minha conta");
   const dibujar = () => {
     capa.adentro.innerHTML = `<p>${esc(usuario.email)}</p><div class="fila"><a class="b2" href="./?fresco" target="_blank" rel="noopener">Ver o site</a><button class="b2" id="kClave">Mudar a senha</button><button class="b2" id="kSalir">Sair</button></div>
-      ${esDueno ? `<h2 style="margin-top:28px">Pedem para entrar</h2>${B.solicitudes.length ? `<ul class="lista">${B.solicitudes.map((s) => `<li class="detalle" data-id="${esc(s.id)}"><b>${esc(s.nombre)}</b><br>${esc(s.mail)}<div class="fila" style="margin-top:10px"><button class="b" data-si>Dar permissão</button><button class="b2" data-no>Recusar</button></div></li>`).join("")}</ul>` : `<p class="gris">Ninguém por enquanto.</p>`}
-        <h2 style="margin-top:22px">Podem administrar</h2>${B.usuarios.length ? `<ul class="lista">${B.usuarios.map((u) => `<li class="detalle"><label class="llave"><input type="checkbox" data-activo="${esc(u.id)}"${u.activo ? " checked" : ""}><span>${esc(u.nombre)}<small>${esc(u.email)}</small></span></label></li>`).join("")}</ul>` : `<p class="gris">Só você.</p>`}` : ""}
-      <p class="gris chico" style="margin-top:30px">${[VERSION, V_NUCLEO, O.VERSION, F.VERSION].join(" · ")} · <a href="diagnostico.html">diagnóstico</a></p>`;
+      <div id="kApp"></div>
+      <h2 style="margin-top:28px">Pedem para entrar</h2>${B.solicitudes.length ? `<ul class="lista">${B.solicitudes.map((s) => `<li class="detalle" data-id="${esc(s.id)}"><b>${esc(s.nombre)}</b><br>${esc(s.mail)}<div class="fila" style="margin-top:10px"><button class="b" data-si>Dar permissão</button><button class="b2" data-no>Recusar</button></div></li>`).join("")}</ul>` : `<p class="gris">Ninguém por enquanto.</p>`}
+        <h2 style="margin-top:22px">Podem administrar</h2>${B.usuarios.length ? `<ul class="lista">${B.usuarios.map((u) => `<li class="detalle"><label class="llave"><input type="checkbox" data-activo="${esc(u.id)}"${u.activo ? " checked" : ""}><span>${esc(u.nombre)}${u.id === yo.uid ? " (você)" : ""}<small>${esc(u.email)}</small></span></label></li>`).join("")}</ul>` : `<p class="gris">Só você.</p>`}
+      <p class="gris chico" style="margin-top:30px">${[VERSION, M.VERSION, V_NUCLEO, O.VERSION, F.VERSION].join(" · ")} · <a href="diagnostico.html">diagnóstico</a></p>`;
+    laApp(capa.adentro.querySelector("#kApp"));
     $("kSalir").onclick = () => { capa.cerrar(); salir(); };
     $("kClave").onclick = async () => { if (await intentar(() => F.sendPasswordResetEmail(F.auth, usuario.email), capa.adentro)) aviso("Enviamos um e-mail para você escolher outra."); };
     capa.adentro.querySelectorAll("li[data-id]").forEach((li) => {
@@ -301,13 +336,28 @@ $("bCuenta").onclick = () => {
         await F.setDoc(F.doc(F.db, "usuarios", s.id), { nombre: s.nombre, email: s.mail, rol: "admin", activo: true, creadoEn: ahora() }); await F.deleteDoc(pedido); aviso("Pronto: já pode entrar"); }, capa.adentro); };
       li.querySelector("[data-no]").onclick = () => { if (confirm(`Recusar o pedido de ${s.nombre}?`)) intentar(() => F.deleteDoc(pedido), capa.adentro); };
     });
-    capa.adentro.querySelectorAll("[data-activo]").forEach((x) => { x.onchange = async () => { if (await intentar(() => F.updateDoc(F.doc(F.db, "usuarios", x.dataset.activo), { activo: x.checked }), capa.adentro)) aviso(x.checked ? "Pode entrar" : "Não pode mais entrar"); else x.checked = !x.checked; }; });
+    capa.adentro.querySelectorAll("[data-activo]").forEach((x) => { x.onchange = async () => {
+      const mia = x.dataset.activo === yo.uid;
+      if (mia && !B.usuarios.some((u) => u.id !== yo.uid && u.activo)) { x.checked = true; return fallo("Você é a única pessoa que administra. Dê permissão a outra antes de sair.", capa.adentro); }
+      if (mia && !confirm("Tirar a sua própria permissão? Você deixa de entrar, e só outra pessoa que administra pode devolver.")) { x.checked = true; return; }
+      if (await intentar(() => F.updateDoc(F.doc(F.db, "usuarios", x.dataset.activo), { activo: x.checked }), capa.adentro)) mia ? (capa.cerrar(), location.reload()) : aviso(x.checked ? "Pode entrar" : "Não pode mais entrar"); else x.checked = !x.checked; }; });
     capa.sucio = false;
   };
   dibujar();
-  if (esDueno) { const c = ["solicitudes", "usuarios"].map((n) => F.onSnapshot(F.collection(F.db, n), (s) => { B[n] = s.docs.map((d) => ({ id: d.id, ...d.data() })); dibujar(); }, (e) => fallo(e, capa.adentro))); capa.alCerrar = () => c.forEach((f) => f()); }
+  { const c = ["solicitudes", "usuarios"].map((n) => F.onSnapshot(F.collection(F.db, n), (s) => { B[n] = s.docs.map((d) => ({ id: d.id, ...d.data() })); dibujar(); }, (e) => fallo(e, capa.adentro))); capa.alCerrar = () => c.forEach((f) => f()); }
   capa.c.addEventListener("input", () => { capa.sucio = false; });
 };
+
+/* La app de Android: adentro, sus dos cosas; afuera, el botón para bajarla (si ya se publicó). */
+async function laApp(caja) {
+  const N = window.CasaNativa;
+  if (N) {
+    caja.innerHTML = `<h2 style="margin-top:28px">Aplicativo</h2>${N.permiso() ? `<p class="gris">Os avisos estão ligados. Com o aplicativo fechado, eles podem demorar uns 15 minutos.</p>` : `<p class="aviso">Os avisos estão desligados neste telefone.</p><button class="b2" id="aPermiso">Ligar os avisos</button> `}<button class="b2" id="aBuscar">Buscar atualização</button>`;
+    caja.querySelector("#aBuscar").onclick = () => N.buscarActualizacion(); const p = caja.querySelector("#aPermiso"); if (p) p.onclick = () => N.pedirPermiso(); return;
+  }
+  try { const r = await fetch(`https://api.github.com/repos/${APK}/releases/tags/ultimo`); if (!r.ok || !(await r.json()).assets.some((a) => a.name === "Camila.apk")) return; } catch { return; }
+  caja.innerHTML = `<h2 style="margin-top:28px">Aplicativo para Android</h2><p class="gris">É este mesmo painel, com avisos no telefone quando chega uma mensagem ou uma consulta.</p><a class="b2" href="${BAJAR}">Baixar o aplicativo</a>`;
+}
 
 /* ── Arranque ── */
 (async () => {
@@ -315,7 +365,7 @@ $("bCuenta").onclick = () => {
   catch (e) { P.innerHTML = `<button class="b" onclick="location.reload()">Tentar de novo</button>`; return fallo(e); }
   F.onAuthStateChanged(F.auth, (u) => {
     if (altaEnCurso) return;
-    soltar(); B.obras = B.publicaciones = B.consultas = B.sitio = null; B.solicitudes = []; B.usuarios = []; abierta = ""; tocadoSitio = false;
+    soltar(); B.obras = B.publicaciones = B.consultas = B.sitio = B.mensajes = null; B.hasta = 0; charla = null; yo = null; B.solicitudes = []; B.usuarios = []; abierta = ""; tocadoSitio = false;
     if (u) entrar(u); else { usuario = null; puerta(); }
   });
 })();

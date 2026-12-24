@@ -5,6 +5,7 @@ import fs from "node:fs";
 import { execFileSync } from "node:child_process";
 import * as O from "./obra.js";
 import * as V from "./vista.js";
+import * as M from "./mensajes.js";
 
 const leer = (f) => fs.readFileSync(new URL("./" + f, import.meta.url), "utf8");
 const todos = fs.readdirSync(new URL(".", import.meta.url));
@@ -94,6 +95,23 @@ prueba("nada con forma de secreto ni datos personales", () => {
   for (const f of [...JS, ...HTML, "README.md", "CLAUDE.md"].filter((x) => x !== "pruebas.mjs")) {
     const t = leer(f); assert.doesNotMatch(t, /api_secret\s*[:=]|PRIVATE KEY/, f); assert.doesNotMatch(t, /[\w.]+@(gmail|hotmail|outlook|yahoo)\./i, f);
   }
+});
+prueba("la conversación: se escapa, los enlaces son sólo https y lo ajeno no se borra", () => {
+  const l = [M.mensaje("b", { de: "x", deNombre: "Claude", texto: "<i>oi</i> javascript:x https://a.com/b.", creadoEn: 2000 }), M.mensaje("a", { de: "yo", deNombre: "Eu", texto: "", creadoEn: 1000, fotos: [{ id: "f1", w: 3, h: 2, mini: 'x" onerror="y' }, { id: "../x" }] })];
+  assert.deepEqual(l[1].fotos, [{ id: "f1", w: 3, h: 2, mini: "" }]); const h = M.lista(l, "yo");
+  assert.ok(h.indexOf('data-m="a"') < h.indexOf('data-m="b"')); assert.ok(h.includes("&lt;i&gt;oi") && h.includes('href="https://a.com/b"') && !h.includes('href="javascript')); assert.equal((h.match(/data-borrar/g) || []).length, 1);
+  assert.equal(M.sinLeer(l, "yo", 0), 1); assert.equal(M.sinLeer(l, "yo", 2000), 0); assert.equal(M.limpiar(" a\r\n\n\n\nb  "), "a\n\nb"); assert.equal(M.limpiar("x".repeat(9000)).length, M.TEXTO_MAX);
+  const hoy = new Date(2026, 11, 24, 9).getTime(); assert.deepEqual([hoy, hoy - 864e5, hoy - 5 * 864e5].map((x) => M.dia(x, hoy)), ["Hoje", "Ontem", "19 de dezembro"]);
+});
+prueba("la conversación: los campos y los topes son los de las reglas, y dice a la vista que Claude la lee", () => {
+  const r = leer("firestore.rules"), m = leer("mensajes.js"), bloque = r.slice(r.indexOf("match /mensajes/"), r.indexOf("match /lecturas/"));
+  for (const c of bloque.match(/hasOnly\(\[([^\]]+)/)[1].match(/\w+/g)) assert.match(m, new RegExp(`\\b${c}:`), c);
+  assert.ok(bloque.includes(`texto(request.resource.data.texto, ${M.TEXTO_MAX})`) && bloque.includes(`fotos.size() <= ${M.FOTOS_MAX}`) && bloque.includes(`datos.size() <= ${M.FOTO_PESO}`)); assert.match(m, /O Claude, a inteligência artificial[^<]*também lê esta conversa/);
+  assert.match(m, /capture="environment"/); for (const x of M.vigilancia({}, "u", "s").mirar) assert.match(r, new RegExp(`match /${x.col}/`));
+});
+prueba("se publica todo lo que el panel necesita", () => {
+  const g = leer("gerar.mjs").match(/for \(const f of \[([^\]]+)\]/)[1]; const ver = (f, visto = new Set()) => { if (visto.has(f)) return visto; visto.add(f); [...leer(f).matchAll(/from "\.\/([\w.-]+)"/g)].forEach((m) => ver(m[1], visto)); return visto; };
+  for (const f of ["panel.html", ...ver("panel.js"), ...ver("sitio.js")]) assert.ok(g.includes(`"${f}"`), f);
 });
 prueba("elegir una foto son dos botones: cámara y archivos", () => { const n = leer("nucleo.js"); assert.match(n, /capture="environment"/); assert.match(n, /Escolher do telefone/); });
 prueba("el panel y el diagnóstico no van a los buscadores", () => ["panel.html", "diagnostico.html", "404.html"].forEach((f) => assert.match(leer(f), /noindex/, f)));

@@ -9,12 +9,15 @@ Sitio web de Camila, amiga de Mauro, para mostrar sus trabajos de **xilograbura*
 - **El sitio público**: la obra, quién es ella y cómo contactarla.
 - **El panel de Camila**: desde el teléfono, sin tocar código ni pedir ayuda, carga y edita obras, textos y publicaciones, y ve las consultas. Ella no programa: cada pantalla se entiende sola.
 
-Estado al 24-dic-2026: **el sitio, el panel, las reglas v1 y el sello están hechos y probados con el emulador; todavía no está en línea.** Falta, de Mauro: prender Pages, publicar las reglas y crear las cuentas. Mapa, pruebas y cupos: `README.md`.
+Estado al 24-dic-2026: **en línea** (https://maurogasta-crypto.github.io/Cami/, panel en `panel.html`), con las reglas v1 publicadas y las obras cargadas sin mostrar. **Hay que publicar `firestore.rules` (v2)** para que ande la conversación. Mapa, pruebas y cupos: `README.md`.
 
 - **Idiomas** (Mauro, 24-dic): el sitio va en **portugués**, con opción de **inglés**. El panel, en portugués. Los títulos de las obras no se traducen.
 - Base: Firebase `cami-ab0dc`, propia (**una app, una base**). `firebase-init.js` es el único contacto con el SDK, diferido.
 - **Estático**, HTML y módulos ES, sin npm ni servidor. **Las páginas públicas las arma `gerar.mjs` cada hora en GitHub Actions** leyendo la base sin secretos: Mauro pidió HTML plano que indexen todos los buscadores, y ella publica sin tocar código. Lo armado no entra a git.
 - **Las fotos viven en la base** (tres tamaños), no en Cloudinary: así el archivo publicado es, byte por byte, el que se sella.
+- **La conversación** (`mensajes.js`, 24-dic-2026, Mauro: «que pueda recibir mensajes como en BandoMaps conmigo y mis chats tengan acceso a esas conversaciones con la posibilidad de cargar imágenes»): una sola, en la parte «Conversa» del panel, entre Camila, Mauro y Claude. Las fotos van a `mensajesFotos` (privada), **nunca a `fotos`**, que la lee cualquiera por su id. **La pantalla dice que Claude la lee, y eso no se saca.** El agente la lee y contesta con `herramientas/conversa.mjs` de `datos-taller`: firma «Claude» y **escribe sólo cuando Mauro lo pide en el chat**. Un mensaje no se edita; cada uno borra los suyos. Lo que se pide ahí es una propuesta: un cambio en las obras o los textos de Camila lo pide ella o Mauro.
+- **Quiénes administran** (reglas v2; Mauro, 24-dic: Camila «será otra administradora del sitio. Y yo podré sacar o no el mío»): todas las cuentas activas son iguales, dan permisos y se apagan entre sí. Mauro entra por su UID mientras no tenga ficha; el panel se la crea la primera vez y desde ahí manda la ficha, así que se puede sacar. Nadie se da permiso solo, y el panel no deja que se apague la última persona.
+- **La app de Android** (repo `cami-apk`): es este panel en una ventana propia. Con la app cerrada mira cada unos 15 minutos si hay mensajes o consultas y avisa. **Qué mira y qué dice el aviso lo manda la página** (`vigilancia` de `mensajes.js`, por `CasaNativa.vigilar`): se cambia acá, sin rehacer la app. Si cambia el nombre de una colección o el de `creadoEn`, cambia ahí en la misma tanda.
 - **Sello de tiempo** (Mauro, 24-dic): toda imagen publicada lleva el mismo de la Escuela, RFC 3161 y OpenTimestamps, con `herramientas/selar.mjs` y la cuenta del agente. Prueba la fecha del archivo; no prueba la autoría, y no se dice otra cosa.
 
 ## Secretos
@@ -25,7 +28,8 @@ Estado al 24-dic-2026: **el sitio, el panel, las reglas v1 y el sello están hec
 |---|---|---|
 | `firebaseConfig.*` | identifica `cami-ab0dc`; **no da permisos** | `firebase-init.js` (única copia) |
 | Contraseña de cada persona | entrar al panel | Firebase Authentication; la elige cada una |
-| Usuario del agente | cargar obras y sellar; **nunca lee consultas** | variables de entorno de Claude Code |
+| Usuario del agente | cargar obras, sellar y leer la conversación; **nunca lee consultas ni maneja cuentas** | variables de entorno de Claude Code |
+| Llave de firma de la app (`FIRMA_*`) | que cada versión se instale encima de la anterior | GitHub Secrets de `cami-apk` y el gestor de Mauro |
 | UID de Mauro y del agente | los comparan las reglas | marcadores en `firestore.rules`, nunca el valor |
 
 **Este repositorio es público**: no entran apellido, mail, teléfono ni dirección de Camila, ni ningún dato de sus clientes. Lo que ella quiera publicar se carga desde el panel y vive en la base. **Tampoco entran las obras.**

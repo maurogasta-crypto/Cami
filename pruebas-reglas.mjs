@@ -10,7 +10,7 @@ const reglas = fs.readFileSync(new URL("./firestore.rules", import.meta.url), "u
 const b64 = (o) => Buffer.from(JSON.stringify(o)).toString("base64url");
 const token = (uid) => `${b64({ alg: "none" })}.${b64({ sub: uid, user_id: uid, email: uid + "@ejemplo.com", iat: 1, exp: 9999999999, aud: P, iss: "https://securetoken.google.com/" + P, firebase: { sign_in_provider: "password", identities: {} } })}.`;
 const cab = (q) => (q === "dueño" ? { authorization: "Bearer owner" } : q ? { authorization: "Bearer " + token(q) } : {});
-const v = (x) => x instanceof Uint8Array ? { bytesValue: Buffer.from(x).toString("base64") } : x === null ? { nullValue: null } : typeof x === "string" ? { stringValue: x } : typeof x === "boolean" ? { booleanValue: x } : typeof x === "number" ? { doubleValue: x }
+const v = (x) => x instanceof Date ? { timestampValue: x.toISOString() } : x instanceof Uint8Array ? { bytesValue: Buffer.from(x).toString("base64") } : x === null ? { nullValue: null } : typeof x === "string" ? { stringValue: x } : typeof x === "boolean" ? { booleanValue: x } : typeof x === "number" ? { doubleValue: x }
   : Array.isArray(x) ? { arrayValue: { values: x.map(v) } } : { mapValue: { fields: f(x) } };
 const f = (o) => Object.fromEntries(Object.entries(o).map(([k, x]) => [k, v(x)]));
 const leer = async (q, r) => (await fetch(`${U}/${r}`, { headers: cab(q) })).status;
@@ -94,16 +94,59 @@ const PED = { nombre: "n", mail: "nadie@ejemplo.com" };
 await es("cuentas: cada uno deja SU pedido", escribir("nadie", "solicitudes/nadie", PED, { hora: true }), SI);
 await es("cuentas: NO el de otro", escribir("nadie", "solicitudes/cami", PED, { hora: true }), NO);
 await es("cuentas: NO con el mail de otro", escribir("otro", "solicitudes/otro", PED, { hora: true }), NO);
-await es("cuentas: Camila NO ve los pedidos", listar("cami", "solicitudes"), NO);
+await es("cuentas: Camila ve los pedidos", listar("cami", "solicitudes"), SI);
+for (const q of [null, "nadie", "apagada", "agente"]) await es(`cuentas: ${q || "el público"} NO ve los pedidos`, listar(q, "solicitudes"), NO);
 await es("cuentas: Mauro ve los pedidos", listar("mauro", "solicitudes"), SI);
 await es("cuentas: nadie se da permiso solo", escribir("nadie", "usuarios/nadie", FICHA), NO);
-await es("cuentas: Camila NO da permisos", escribir("cami", "usuarios/nadie", FICHA), NO);
+await es("cuentas: Camila da el permiso", escribir("cami", "usuarios/nueva", FICHA), SI);
+await es("cuentas: Camila borra el pedido ya contestado", borrar("cami", "solicitudes/nadie"), SI);
+await es("cuentas: nadie da un rol que no existe", escribir("cami", "usuarios/nueva", { ...FICHA, rol: "jefe" }), NO);
 await es("cuentas: el agente NO da permisos", escribir("agente", "usuarios/nadie", FICHA), NO);
 await es("cuentas: una apagada NO se prende sola", escribir("apagada", "usuarios/apagada", FICHA), NO);
 await es("cuentas: cada uno lee su ficha", leer("cami", "usuarios/cami"), SI);
-await es("cuentas: NO la de otro", leer("cami", "usuarios/apagada"), NO);
+await es("cuentas: quien no administra NO lee la de otro", leer("nadie", "usuarios/cami"), NO);
+await es("cuentas: quien administra ve quiénes entran", listar("cami", "usuarios"), SI);
 await es("cuentas: Mauro da el permiso", escribir("mauro", "usuarios/nadie", FICHA), SI);
+await es("cuentas: nadie se cambia a sí mismo el nombre ni el rol", escribir("cami", "usuarios/cami", { nombre: "otra" }, { mascara: true }), NO);
+await es("cuentas: nadie borra una ficha", borrar("cami", "usuarios/nueva"), NO);
+await es("cuentas: Mauro crea su ficha la primera vez", escribir("mauro", "usuarios/mauro", FICHA), SI);
+await es("cuentas: Camila apaga a Mauro", escribir("cami", "usuarios/mauro", { activo: false }, { mascara: true }), SI);
+await es("cuentas: apagado, Mauro NO entra", listar("mauro", "solicitudes"), NO);
+await es("cuentas: apagado, Mauro NO se prende solo", escribir("mauro", "usuarios/mauro", { activo: true }, { mascara: true }), NO);
+await es("cuentas: Camila lo vuelve a prender", escribir("cami", "usuarios/mauro", { activo: true }, { mascara: true }), SI);
+await es("cuentas: Mauro se saca solo", escribir("mauro", "usuarios/mauro", { activo: false }, { mascara: true }), SI);
+await escribir("cami", "usuarios/mauro", { activo: true }, { mascara: true });
 await es("y entonces sí entra", listar("nadie", "consultas"), SI);
+
+const MSJ = (de, deNombre = "Alguien") => ({ de, deNombre, texto: "hola", fotos: [] }), H = { hora: true };
+for (const q of [null, "extraño", "apagada", "otra"]) {
+  await es(`mensajes: ${q || "el público"} NO lista`, listar(q, "mensajes"), NO);
+  await es(`mensajes: ${q || "el público"} NO escribe`, escribir(q, "mensajes/x", MSJ(q || "x"), H), NO);
+  await es(`mensajes: ${q || "el público"} NO ve una foto`, leer(q, "mensajesFotos/x"), NO);
+}
+await es("mensajes: Camila escribe", escribir("cami", "mensajes/a", MSJ("cami"), H), SI);
+await es("mensajes: Mauro escribe con fotos", escribir("mauro", "mensajes/b", { ...MSJ("mauro"), texto: "", fotos: [{ id: "x", w: 1, h: 1, mini: "" }] }, H), SI);
+await es("mensajes: el agente escribe firmado Claude", escribir("agente", "mensajes/c", MSJ("agente", "Claude"), H), SI);
+await es("mensajes: el agente NO firma como otra persona", escribir("agente", "mensajes/d", MSJ("agente", "Mauro"), H), NO);
+await es("mensajes: una persona NO firma como Claude", escribir("cami", "mensajes/d", MSJ("cami", "Claude"), H), NO);
+await es("mensajes: NO en nombre de otra cuenta", escribir("cami", "mensajes/d", MSJ("mauro"), H), NO);
+await es("mensajes: NO vacío", escribir("cami", "mensajes/d", { ...MSJ("cami"), texto: "" }, H), NO);
+await es("mensajes: NO con cinco fotos", escribir("cami", "mensajes/d", { ...MSJ("cami"), fotos: [1, 2, 3, 4, 5] }, H), NO);
+await es("mensajes: NO con una hora inventada", escribir("cami", "mensajes/d", { ...MSJ("cami"), creadoEn: "ayer" }), NO);
+await es("mensajes: NO se edita uno, ni el propio", escribir("cami", "mensajes/a", { texto: "otro" }, { mascara: true }), NO);
+for (const q of ["cami", "mauro", "agente"]) await es(`mensajes: ${q} lista`, listar(q, "mensajes"), SI);
+await es("mensajes: NO se borra el de otro", borrar("cami", "mensajes/b"), NO);
+await es("mensajes: cada uno borra el suyo", borrar("cami", "mensajes/a"), SI);
+await es("fotos de mensajes: Camila sube", escribir("cami", "mensajesFotos/f", { de: "cami", ...FT }, H), SI);
+await es("fotos de mensajes: NO a nombre de otro", escribir("cami", "mensajesFotos/g", { de: "mauro", ...FT }, H), NO);
+await es("fotos de mensajes: NO una enorme", escribir("cami", "mensajesFotos/g", { de: "cami", datos: new Uint8Array(700001) }, H), NO);
+for (const q of ["mauro", "agente"]) await es(`fotos de mensajes: ${q} la ve`, leer(q, "mensajesFotos/f"), SI);
+await es("fotos de mensajes: NO se listan", listar("cami", "mensajesFotos"), NO);
+const LEI = { hasta: new Date() };
+await es("lecturas: cada uno marca hasta dónde leyó", escribir("cami", "lecturas/cami", LEI), SI);
+await es("lecturas: NO la de otro", escribir("cami", "lecturas/mauro", LEI), NO);
+await es("lecturas: el agente marca la suya", escribir("agente", "lecturas/agente", LEI), SI);
+await es("consultas: el agente sigue sin leerlas", listar("agente", "consultas"), NO);
 
 const sello = reglas.match(/v == "(v[^"]+)"/)[1];
 await es("sonda: el sello contesta «no existe»", leer(null, "_reglas/" + sello), 404);

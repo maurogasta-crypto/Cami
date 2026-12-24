@@ -18,6 +18,7 @@ Quien visita no toca la base (salvo al mandar una consulta). «Ver o site» del 
 | `gerar.mjs` | arma el sitio: una página por obra e idioma, fotos, `sitemap.xml`, `robots.txt`, certificados |
 | `sitio.js` · `publico.js` | lo que se mueve en el sitio · lo que se le pide a la base, sin SDK |
 | `panel.html/.js/.css` · `nucleo.js` | el panel · fotos y errores |
+| `mensajes.js` | la conversación entre Camila, Mauro y Claude, con fotos privadas; y qué tiene que vigilar la app |
 | `firebase-init.js` | el único contacto con el SDK |
 | `firestore.rules` | plantilla de las reglas (UID como marcadores); se copia lista desde `diagnostico.html` |
 | `diagnostico.html` | qué anda y qué no |
@@ -37,5 +38,6 @@ node gerar.mjs _site https://ejemplo.com/
 ## Cupos (para 10 personas)
 
 - **Firestore** (50.000 lecturas y 20.000 escrituras por día, 1 GB guardado, 10 GB de salida por mes): cada armado lee un documento por obra, novedad y sello: con 100 obras, unas 5.000 lecturas por día. Las fotos se bajan una sola vez (se guardan en la caché de GitHub). Una foto ocupa hasta 1,2 MB en sus tres tamaños: entran unas 800.
+- **La conversación**: con 40 mensajes por persona y por día, unas 9.000 lecturas y 1.000 escrituras. Una foto de un mensaje ocupa hasta 700 KB del mismo 1 GB. La app cerrada mira cada 15 minutos: unas 400 lecturas por teléfono y por día.
 - **GitHub Pages y Actions**: gratis por ser repositorio público; el sitio publicado no puede pasar de 1 GB.
 - Ningún servicio pide tarjeta.

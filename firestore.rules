@@ -1,5 +1,5 @@
 // ─────────────────────────────────────────────────────────────────────────────
-// firestore.rules — Reglas de la base del sitio de Camila (cami-ab0dc). v1.
+// firestore.rules — Reglas de la base del sitio de Camila (cami-ab0dc). v2.
 //
 // ESTO ES LA PLANTILLA, NO LO PUBLICADO. La autoridad es lo que está en la
 // consola de Firebase → Firestore → Reglas. Los UID van como MARCADORES
@@ -15,8 +15,14 @@
 //     letras) y no se puede listar. No se edita nunca: lleva un sello de tiempo.
 //   · selos: los certificados de fecha. Sólo huellas; los lee cualquiera, nadie
 //     los borra, y lo único que cambia después es el anclaje en Bitcoin.
-//   · usuarios (las fichas) y solicitudes («Crear mi cuenta»): los maneja sólo
-//     Mauro. TENER CUENTA NO DA PERMISO: hace falta la ficha activa.
+//   · usuarios (las fichas) y solicitudes («Crear mi cuenta»): los maneja
+//     cualquiera que administre (v2: Camila y Mauro, iguales). TENER CUENTA NO
+//     DA PERMISO: hace falta la ficha activa. Mauro entra por su UID mientras no
+//     tenga ficha; con ficha, manda la ficha. Nadie se da permiso a sí mismo;
+//     apagarse a uno mismo sí se puede (el panel no deja si es el último).
+//   · mensajes, mensajesFotos, lecturas (v2): la conversación entre quienes
+//     administran y el agente («Claude», que la lee y a veces contesta). Nunca
+//     pública; nadie edita un mensaje, y cada uno borra sólo los suyos.
 //   · _reglas: la sonda. No hay documentos: dice si ESTE texto está publicado.
 //     Al cambiar algo se vuelve a sellar, desde datos-taller:
 //     node herramientas/sonda-reglas.mjs sellar <ruta>/firestore.rules vN
@@ -28,14 +34,15 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     // ── SONDA (datos: reglas-sonda.js): dice desde afuera qué versión está publicada y si el agente entra. No hay documentos ni datos.
-    match /_reglas/{v} { allow get: if v == "v1-89ac2cdd" || (v == "agente" && request.auth != null && request.auth.uid == "UID-DEL-AGENTE"); }
+    match /_reglas/{v} { allow get: if v == "v2-4ce73602" || (v == "agente" && request.auth != null && request.auth.uid == "UID-DEL-AGENTE"); }
 
     function conSesion() { return request.auth != null; }
     function esMauro()   { return conSesion() && request.auth.uid == "TU-UID-ACA"; }
     function rutaFicha() { return /databases/$(database)/documents/usuarios/$(request.auth.uid); }
     function administra() {
-      return esMauro() || (conSesion() && exists(rutaFicha())
-        && get(rutaFicha()).data.activo == true && get(rutaFicha()).data.rol == "admin");
+      return conSesion() && (exists(rutaFicha())
+        ? (get(rutaFicha()).data.activo == true && get(rutaFicha()).data.rol == "admin")
+        : esMauro());
     }
     function esAgente() { return conSesion() && request.auth.uid == "UID-DEL-AGENTE"; }
     function edita()    { return administra() || esAgente(); }
@@ -111,17 +118,51 @@ service cloud.firestore {
         && request.resource.data.estado in ["nueva", "contestada"];
     }
 
+    // ── La conversación (mensajes.js) ──
+    match /mensajes/{id} {
+      allow read: if edita();
+      allow create: if edita()
+        && request.resource.data.keys().hasOnly(["de", "deNombre", "texto", "fotos", "creadoEn"])
+        && request.resource.data.keys().hasAll(["de", "deNombre", "texto", "fotos", "creadoEn"])
+        && request.resource.data.de == request.auth.uid
+        && texto(request.resource.data.deNombre, 60) && request.resource.data.deNombre.size() > 0
+        && (request.resource.data.deNombre == "Claude") == esAgente()
+        && texto(request.resource.data.texto, 4000)
+        && request.resource.data.fotos is list && request.resource.data.fotos.size() <= 4
+        && (request.resource.data.texto.size() > 0 || request.resource.data.fotos.size() > 0)
+        && request.resource.data.creadoEn == request.time;
+      allow delete: if edita() && resource.data.de == request.auth.uid;
+    }
+    match /mensajesFotos/{id} {
+      allow get: if edita();
+      allow create: if edita() && request.resource.data.keys().hasOnly(["de", "datos", "creadoEn"])
+        && request.resource.data.de == request.auth.uid
+        && request.resource.data.datos is bytes && request.resource.data.datos.size() <= 700000
+        && request.resource.data.creadoEn == request.time;
+      allow delete: if edita() && resource.data.de == request.auth.uid;
+    }
+    match /lecturas/{uid} {
+      allow get: if edita() && request.auth.uid == uid;
+      allow create, update: if edita() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(["hasta"]) && request.resource.data.hasta is timestamp;
+    }
+
+    function fichaBien(d) {
+      return d.keys().hasOnly(["nombre", "email", "rol", "activo", "creadoEn"])
+        && texto(d.nombre, 60) && d.activo is bool && d.rol == "admin";
+    }
     match /usuarios/{uid} {
       allow get: if conSesion() && request.auth.uid == uid;
-      allow read, delete: if esMauro();
-      allow create, update: if esMauro()
-        && request.resource.data.keys().hasOnly(["nombre", "email", "rol", "activo", "creadoEn"])
-        && request.resource.data.activo is bool && request.resource.data.rol == "admin";
+      allow read: if administra();
+      // la propia: la crea sólo Mauro (la primera vez); después cada uno puede apagar la suya, nunca prenderla
+      allow create: if administra() && fichaBien(request.resource.data) && (request.auth.uid != uid || esMauro());
+      allow update: if administra() && fichaBien(request.resource.data) && (request.auth.uid != uid
+        || (request.resource.data.activo == false && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["activo"])));
     }
 
     match /solicitudes/{uid} {
       allow get: if conSesion() && request.auth.uid == uid;
-      allow read, delete: if esMauro();
+      allow read, delete: if administra();
       allow create: if conSesion() && request.auth.uid == uid
         && request.resource.data.keys().hasOnly(["nombre", "mail", "creadoEn"])
         && texto(request.resource.data.nombre, 60)
