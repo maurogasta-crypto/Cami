@@ -11,7 +11,7 @@ import { problema } from "./herramientas/preguntas.mjs";
 
 const leer = (f) => fs.readFileSync(new URL("./" + f, import.meta.url), "utf8");
 const todos = fs.readdirSync(new URL(".", import.meta.url));
-const JS = todos.filter((f) => /\.m?js$/.test(f)), HTML = todos.filter((f) => f.endsWith(".html"));
+const JS = todos.filter((f) => /\.m?js$/.test(f)), HTML = todos.filter((f) => f.endsWith(".html") && !f.startsWith("google"));
 let bien = 0, mal = 0;
 const prueba = (n, f) => { try { f(); bien++; console.log("  ✓ " + n); } catch (e) { mal++; console.log("  ✗ " + n + "\n      " + e.message); } };
 
@@ -103,6 +103,9 @@ prueba("buscadores: se presenta como galería, y a la venta sólo si ella puso �
 prueba("una página armada sabe si quedó vieja, y no pregunta de más", () => {
   const h = V.pagina({ ...X("pt"), armado: "2026-12-24T10:00:00Z" }), t = Date.parse("2026-12-24T10:00:00Z"); assert.ok(h.includes(`data-huella="${O.huellaDe(D)}"`)); assert.ok(!O.quedoVieja("2026-12-24T10:00:00Z", t + 80 * 60000)); assert.ok(O.quedoVieja("2026-12-24T10:00:00Z", t + 91 * 60000));
   assert.equal(O.huellaDe(JSON.parse(JSON.stringify(D))), O.huellaDe(D)); assert.notEqual(O.huellaDe({ ...D, obras: [] }), O.huellaDe(D)); assert.match(h, /<body data-idioma="pt" data-raiz="" data-armado/);
+});
+prueba("la verificación de Google Search Console sigue publicada: si se saca, Mauro pierde el acceso", () => {
+  const f = "google047245ae90cd3e2d.html"; assert.equal(leer(f), "google-site-verification: " + f); assert.ok(leer("gerar.mjs").includes(f));
 });
 prueba("las preguntas: se escapan, se cuentan las que esperan y nunca hay más de tres", () => {
   const l = [{ texto: "<b>¿A?", opciones: ["Sim"], estado: "abierta", orden: 2 }, { texto: "¿B?", estado: "abierta", respuesta: "x", orden: 1 }, { texto: "¿C?", estado: "cerrada" }].map((d, i) => Q.pregunta("p" + i, d));

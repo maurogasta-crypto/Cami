@@ -1,6 +1,6 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // gerar.mjs — Arma el sitio plano que leen las personas y los buscadores.
-// Sello: gerar-4 (24-dic-2026)
+// Sello: gerar-5 (24-dic-2026)
 //
 //   node gerar.mjs <carpeta> <dirección del sitio>
 //
@@ -20,7 +20,7 @@ import * as V from "./vista.js";
 import { traerTodo, traerFoto, traerSelos } from "./publico.js";
 import { archivoOTS } from "./herramientas/sello-red.mjs";
 
-export const VERSION = "gerar-4";
+export const VERSION = "gerar-5";
 const [, , salida, direccion] = process.argv;
 if (!salida || !/^https?:\/\//.test(direccion || "")) { console.error("Uso: node gerar.mjs <carpeta> <https://dirección/>"); process.exit(2); }
 const base = direccion.replace(/\/*$/, "/"), aqui = path.dirname(new URL(import.meta.url).pathname);
@@ -30,7 +30,7 @@ let D, selos = [];
 try { D = await traerTodo(); selos = await traerSelos(); }
 catch (e) { if (e.estado !== 403) throw e; console.log("La base dice que no (¿reglas sin publicar?): se arma el sitio vacío."); D = { sitio: O.sitio(null), obras: [], publicaciones: [] }; }
 
-for (const f of ["obra.js", "vista.js", "publico.js", "sitio.js", "firebase-init.js", "nucleo.js", "panel.js", "mensajes.js", "preguntas.js", "sitio.css", "panel.css", "panel.html", "diagnostico.html", "firestore.rules", "favicon.svg"]) fs.cpSync(path.join(aqui, f), path.join(salida, f));
+for (const f of ["obra.js", "vista.js", "publico.js", "sitio.js", "firebase-init.js", "nucleo.js", "panel.js", "mensajes.js", "preguntas.js", "sitio.css", "panel.css", "panel.html", "diagnostico.html", "firestore.rules", "favicon.svg", "google047245ae90cd3e2d.html"]) fs.cpSync(path.join(aqui, f), path.join(salida, f));
 fs.cpSync(path.join(aqui, "letras"), path.join(salida, "letras"), { recursive: true });
 const camino = new URL(base).pathname;
 poner("404.html", fs.readFileSync(path.join(aqui, "404.html"), "utf8").replace(/(href|src)="(?=favicon|sitio)/g, `$1="${camino}`));

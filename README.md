@@ -28,6 +28,7 @@ Quien visita no toca la base (salvo al mandar una consulta, o si la página tien
 | `GUIA-PARA-TU-CHAT.md` · `areas.json` | para que Camila trabaje el sitio con su propio chat: cómo se hace, y qué partes puede bajar |
 | `pruebas-de-fecha/` | sellos hechos antes de que hubiera base: sólo huellas |
 | `index.html` · `404.html` | cáscaras: la portada publicada la arma `gerar.mjs`; la 404 busca en la base una obra recién cargada |
+| `google047245ae90cd3e2d.html` | prueba ante Google Search Console que el sitio es de Mauro; **no se saca** ni es un secreto |
 | `letras/` | Grenze y Alegreya Sans (licencia OFL) |
 
 ## Probar
