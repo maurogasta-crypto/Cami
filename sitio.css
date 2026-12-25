@@ -1,4 +1,4 @@
-/* sitio.css — El sitio público. Sello: estilo-2 (24-dic-2026)
+/* sitio.css — El sitio público. Sello: estilo-3 (24-dic-2026)
    La idea sale de su obra: cada estampa cuelga sobre SU PROPIA TINTA, y el sitio
    entero son esas tintas puestas una al lado de la otra. Los bordes llevan
    marcas de gubia. La estampa va siempre entera, con su margen y su firma. */
@@ -31,7 +31,7 @@ button, input, textarea { font: inherit; color: inherit; } :focus-visible { outl
 
 /* El mural: tintas pegadas una a la otra; en cada fila, todas de igual alto */
 .mural { display: flex; flex-wrap: wrap; } .primera + main > .mural:first-child { padding-top: 16px; }
-.mural .estampa { flex: calc(var(--r) * 100) 1 calc(var(--r) * 340px + 72px); padding: 36px 36px 26px; display: flex; flex-direction: column; justify-content: space-between; align-items: center; }
+.mural .estampa { flex: calc(var(--r) * 100) 1 calc(var(--r) * 340px + 72px); padding: 36px 36px 26px; display: flex; flex-direction: column; align-items: center; }
 .mural .estampa img, .mural .leyenda { width: min(100%, calc(82vh * var(--r))); }
 
 .sobre, #novidades { padding-top: 88px; padding-bottom: 72px; } h2 { font-size: clamp(2.6rem, 7vw, 5rem); margin-bottom: 30px; }
